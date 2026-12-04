@@ -26,6 +26,12 @@ map.json の形（path と title は必須、ほかは任意）:
 - desc がなければ、作品HTMLの <meta name="description"> を使う。
 - 一覧は新しい月が先。map.json であとに追加された作品ほど前に並ぶ。
 - ピックアップは pickup: true の作品（複数なら一番新しいもの）。なければ最新作。
+- 「NEW」と「◯月の新作」は、いちばん新しい月の作品に付く。ただし実行した日から見て
+  今月・先月の作品がなければ付けない（NEW_MONTHS で変更できる）。
+- ページのデザイン・文章は templates 側にあるので、作品を追加して何度実行しても
+  変わるのは作品一覧・ピックアップ・数字の部分だけ。
+- --thumbs で作ったサムネイルは作り直さない。作品を大きく直して撮り直したいときは
+  その作品フォルダの thumb.png を消してから --thumbs で実行する。
 
 TODO（将来構想）:
 - レッスン紹介ページに「レッスンの様子」の写真・動画を流すセクションを作る。
@@ -34,7 +40,7 @@ TODO（将来構想）:
   生徒が写る場合は、顔がわからないもの・保護者の掲載許可があるものだけを使う（RULES.md の個人情報ルール）。
 - 申し込み・体験相談の正式なURLに差し替える（下の CONTACT_URL を参照）。
 """
-import glob, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile
+import datetime, glob, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile
 
 # ── ページ設定（変更はここだけ）───────────────────────────
 # TODO: 申し込み・体験相談の正式なURLに差し替える。
@@ -47,6 +53,7 @@ SITE_URL = "https://dschool-lesson.github.io/Dschool_AI_game_lesson/"
 FIRST_VISIBLE = 12  # トップで「もっと見る」の前に見せる作品数（スマホは FIRST_VISIBLE_SP）
 FIRST_VISIBLE_SP = 8
 LESSON_PREVIEW = 4  # レッスン紹介ページに出す最新作の数
+NEW_MONTHS = 2  # 「NEW」「◯月の新作」を出す期間（今月＋先月）。それより古い作品だけなら出さない
 # ─────────────────────────────────────────────────────
 
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -162,6 +169,13 @@ for order, (slug, v) in enumerate(data.items()):
 
 games.sort(key=lambda g: (g["month"], g["order"]), reverse=True)
 latest = games[0]["month"] if games else ""
+# 新作の作品が途切れても古い作品に NEW が付き続けないよう、作った日（日本時間）から見て
+# NEW_MONTHS か月以内の月だけを「新作」として扱う
+_today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+_y, _m = _today.year, _today.month - (NEW_MONTHS - 1)
+while _m < 1:
+    _y, _m = _y - 1, _m + 12
+fresh = latest if latest >= f"{_y:04d}-{_m:02d}" else ""
 e = html.escape
 
 
@@ -182,7 +196,7 @@ def who(g):
 
 
 def card(g, P, extra=""):
-    new = '<span class="new">NEW</span>' if g["month"] == latest else ""
+    new = '<span class="new">NEW</span>' if fresh and g["month"] == fresh else ""
     desc = f'<p class="desc">{e(g["desc"])}</p>' if g["desc"] else ""
     return (f'<a class="card{extra}" href="{e(P + g["url"])}" data-month="{e(g["month"])}">'
             f'<div class="thumb">{art(g, P)}{new}<span class="play">▶ あそぶ</span></div>'
@@ -221,7 +235,7 @@ def spotlight(P):
                 f'<p class="spot-label">COMING SOON</p><h2>第1号の作品、<br>まもなく公開！</h2>'
                 f'<p class="desc">いま、生徒たちがAIといっしょに制作中です。おたのしみに！</p></div></div>')
     g = next((x for x in games if x["pickup"]), games[0])
-    label = "PICK UP" if g["pickup"] else "NEW ARRIVAL"
+    label = "NEW ARRIVAL" if not g["pickup"] and fresh and g["month"] == fresh else "PICK UP"
     desc = f'<p class="desc">{e(g["desc"])}</p>' if g["desc"] else ""
     return (f'<a class="spot" href="{e(P + g["url"])}"><div class="thumb">{art(g, P)}</div>'
             f'<div class="spot-info"><p class="spot-label">{label}</p><h2>{e(g["name"])}</h2>{desc}'
@@ -232,11 +246,13 @@ def spotlight(P):
 def stats():
     if not games:
         return '<ul class="stats"><li>🚀 第1号の作品、制作中！</li></ul>'
-    n_new = sum(1 for g in games if g["month"] == latest)
     creators = len({g["sid"] for g in games})
+    new = ""
+    if fresh:
+        n_new = sum(1 for g in games if g["month"] == fresh)
+        new = f'<li><b>{n_new}</b>本 {e(month_label(fresh))}の新作</li>'
     return (f'<ul class="stats"><li><b>{len(games)}</b>本 公開中</li>'
-            f'<li><b>{creators}</b>人の<br class="sp">クリエイター</li>'
-            f'<li><b>{n_new}</b>本 {e(month_label(latest))}の新作</li></ul>')
+            f'<li><b>{creators}</b>人の<br class="sp">クリエイター</li>{new}</ul>')
 
 
 def month_filter():
