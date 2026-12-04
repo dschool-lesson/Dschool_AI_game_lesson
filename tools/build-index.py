@@ -23,6 +23,10 @@ map.json の形（path と title は必須、ほかは任意）:
 import glob, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile
 
 # ── ページ設定（変更はここだけ）───────────────────────────
+# TODO: 申し込み・体験相談の正式なURLに差し替える。
+#   今は仮で「2026冬休み単発講座申込みフォーム」（チラシのQRコードの行き先）を使っている。
+#   通常の受講申し込み・体験相談の窓口が決まったら、ここを書き換えて build-index.py を実行する。
+#   申し込みと体験相談で行き先を分ける場合は、ボタンも2つに分ける。
 CONTACT_URL = ("https://docs.google.com/forms/d/e/"
                "1FAIpQLSdlEe5HzKVIwI1Av0XOqPc0uOc0cKUVL1q1XkpUlsgJ7siCSw/viewform")
 SITE_URL = "https://dschool-lesson.github.io/Dschool_AI_game_lesson/"
