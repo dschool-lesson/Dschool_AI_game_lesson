@@ -201,7 +201,7 @@ PAGE = r"""<!DOCTYPE html>
 <style>
 :root{--bg:#050a2a;--bg2:#0b1550;--cyan:#2ee6ff;--blue:#2b6bff;--yel:#ffd60a;--pink:#f4b0bb;--lime:#c5dc4f;--teal:#8fd3c7;--txt:#eaf2ff;--mut:#a9b8e6}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;overflow-x:clip}
 body{margin:0;font-family:"M PLUS Rounded 1c",system-ui,-apple-system,"Hiragino Maru Gothic ProN",sans-serif;font-weight:500;color:var(--txt);line-height:1.7;
   background:radial-gradient(1200px 600px at 80% -10%,#1d3bd1 0,transparent 60%),radial-gradient(900px 500px at -10% 30%,#3a1d9e 0,transparent 55%),var(--bg);
   background-attachment:fixed}
@@ -228,7 +228,7 @@ header .btn{margin-left:auto;padding:9px 18px;font-size:.88rem}
 .hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
 .catch{display:inline-block;font-weight:900;color:var(--yel);font-size:1.05rem;transform:rotate(-3deg);margin-bottom:10px}
 .catch b{color:#fff;background:var(--blue);padding:0 8px;border-radius:6px;margin-right:2px}
-h1{margin:0;font-weight:900;line-height:1.15;font-size:clamp(2.3rem,5.4vw,4rem);letter-spacing:.01em}
+h1{margin:0;font-weight:900;line-height:1.15;font-size:clamp(1.7rem,min(9vw,5.4vw + 1rem),4rem);letter-spacing:.01em}
 h1 .ai{font-size:1.25em;background:linear-gradient(180deg,#fff 10%,var(--cyan) 90%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(46,230,255,.55))}
 h1 .lsn{display:inline-block;color:var(--yel);text-shadow:0 0 24px rgba(255,214,10,.45)}
 .lead{color:var(--mut);font-size:1.05rem;margin:18px 0 20px}
@@ -307,6 +307,8 @@ footer img{height:26px;background:#fff;border-radius:8px;padding:3px 8px;vertica
   .card.more-sp{display:none}body.show-all .card.more-sp{display:block}.sp-only{display:flex}
   .trust div{padding:12px 14px}section{padding:32px 0}.cta{padding:32px 18px}
   .sec-head{flex-direction:column;align-items:flex-start;gap:6px}.cta-row .btn{flex:1 1 100%}}
+@media (max-width:400px){.wrap{padding:0 14px}.lesson-name small{display:none}.lesson-name{font-size:.72rem;white-space:normal;line-height:1.3}.logo img{height:22px}.logo{height:32px;padding:3px 6px}
+  header .btn{padding:7px 10px;font-size:.72rem}.tags li{font-size:.74rem;padding:5px 10px}.catch{font-size:.8rem}}
 @media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 </style>
 </head>
