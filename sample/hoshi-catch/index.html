@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>ほしキャッチ（講師がつくった見本）</title>
+<meta name="description" content="そらからふってくる ほしを、かごでキャッチ！くろいくもは よけよう。講師がつくった見本のゲームです。">
+<style>
+html,body{margin:0;height:100%;background:#101a40;overflow:hidden;touch-action:none;
+  font-family:system-ui,-apple-system,"Hiragino Maru Gothic ProN",sans-serif}
+canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+</style>
+</head>
+<body>
+<canvas id="c" width="360" height="540" aria-label="ほしキャッチのゲーム画面"></canvas>
+<script>
+// ほしキャッチ — 講師がつくった見本。レッスンのルール（1ファイル・通信なし・オリジナル）どおりに作っています。
+(function () {
+  var W = 360, H = 540, cv = document.getElementById('c'), g = cv.getContext('2d');
+  var state = 'title', px = W / 2, target = W / 2, items = [], score = 0, lives = 3;
+  var spawn = 0, time = 0, flash = 0, best = 0, keys = {}, ac = null, last = 0;
+  var twinkle = [];
+  for (var i = 0; i < 28; i++) twinkle.push([(i * 97) % W, (i * 53) % 330, 1 + (i % 3)]);
+  try { best = +localStorage.getItem('sample_hoshi_best') || 0; } catch (e) {}
+
+  function fit() {
+    var s = Math.min(innerWidth / W, innerHeight / H);
+    cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
+  }
+  addEventListener('resize', fit); fit();
+
+  function beep(f, d) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      var o = ac.createOscillator(), v = ac.createGain();
+      o.frequency.value = f; o.type = 'triangle';
+      v.gain.setValueAtTime(0.12, ac.currentTime);
+      v.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+      o.connect(v); v.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+    } catch (e) {}
+  }
+
+  function start() {
+    state = 'play'; items = []; score = 0; lives = 3; spawn = 0; time = 0; px = target = W / 2;
+    beep(660, 0.12);
+  }
+  function over() {
+    state = 'over'; flash = 0.6;
+    if (score > best) { best = score; try { localStorage.setItem('sample_hoshi_best', best); } catch (e) {} }
+    beep(180, 0.4);
+  }
+
+  function toX(ev) {
+    var r = cv.getBoundingClientRect();
+    return (ev.clientX - r.left) / r.width * W;
+  }
+  cv.addEventListener('pointerdown', function (ev) {
+    target = toX(ev);
+    if (state !== 'play' && flash <= 0) start();
+  });
+  cv.addEventListener('pointermove', function (ev) {
+    if (ev.pointerType === 'mouse' || ev.buttons || ev.pressure > 0) target = toX(ev);
+  });
+  addEventListener('keydown', function (ev) {
+    keys[ev.key] = true;
+    if ((ev.key === ' ' || ev.key === 'Enter') && state !== 'play' && flash <= 0) start();
+    if (ev.key === ' ' || ev.key.indexOf('Arrow') === 0) ev.preventDefault();
+  });
+  addEventListener('keyup', function (ev) { keys[ev.key] = false; });
+
+  function update(dt) {
+    if (flash > 0) flash -= dt;
+    if (state !== 'play') return;
+    time += dt;
+    if (keys.ArrowLeft) target -= 300 * dt;
+    if (keys.ArrowRight) target += 300 * dt;
+    target = Math.max(34, Math.min(W - 34, target));
+    px += (target - px) * Math.min(1, dt * 14);
+    spawn -= dt;
+    if (spawn <= 0) {
+      spawn = Math.max(0.32, 0.9 - time * 0.012);
+      items.push({ x: 24 + Math.random() * (W - 48), y: -20,
+        v: 120 + Math.random() * 60 + time * 3, bad: Math.random() < 0.24, r: Math.random() * 6 });
+    }
+    for (var i = items.length - 1; i >= 0; i--) {
+      var it = items[i]; it.y += it.v * dt; it.r += dt * 2;
+      if (it.y > 448 && it.y < 486 && Math.abs(it.x - px) < 40) {
+        items.splice(i, 1);
+        if (it.bad) { lives--; flash = 0.25; beep(140, 0.25); if (lives <= 0) { over(); return; } }
+        else { score++; beep(880 + (score % 5) * 60, 0.09); }
+      } else if (it.y > H + 30) items.splice(i, 1);
+    }
+  }
+
+  function star(x, y, r, rot) {
+    g.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var a = rot + i * Math.PI / 5, q = i % 2 ? r * 0.46 : r;
+      g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q);
+    }
+    g.closePath(); g.fill();
+  }
+  function cloud(x, y) {
+    g.fillStyle = '#8189a8';
+    g.beginPath(); g.arc(x - 12, y + 3, 11, 0, 7); g.arc(x, y - 5, 14, 0, 7); g.arc(x + 13, y + 3, 11, 0, 7); g.fill();
+    g.fillStyle = '#1c2340';
+    g.beginPath(); g.arc(x - 5, y, 2.6, 0, 7); g.arc(x + 5, y, 2.6, 0, 7); g.fill();
+    g.fillRect(x - 5, y + 7, 10, 2);
+  }
+  function basket(x) {
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath(); g.arc(x, 470, 30, Math.PI, 0); g.stroke();
+    g.fillStyle = '#c98a4b';
+    g.beginPath(); g.moveTo(x - 36, 468); g.lineTo(x + 36, 468); g.lineTo(x + 27, 500); g.lineTo(x - 27, 500); g.closePath(); g.fill();
+    g.fillStyle = '#a56b34'; g.fillRect(x - 36, 466, 72, 7);
+  }
+  function label(t, x, y, size, color, align) {
+    g.font = '900 ' + size + 'px system-ui, sans-serif'; g.textAlign = align || 'center';
+    g.fillStyle = color || '#fff'; g.fillText(t, x, y);
+  }
+
+  function draw() {
+    var sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#16204a'); sky.addColorStop(1, '#4a63c9');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#fff';
+    for (var i = 0; i < twinkle.length; i++) {
+      g.globalAlpha = 0.35 + 0.35 * Math.sin(last / 500 + i);
+      g.fillRect(twinkle[i][0], twinkle[i][1], twinkle[i][2], twinkle[i][2]);
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = '#2f8f5b'; g.fillRect(0, 500, W, 40);
+    g.fillStyle = '#58c07f'; g.fillRect(0, 500, W, 7);
+    for (i = 0; i < items.length; i++) {
+      if (items[i].bad) cloud(items[i].x, items[i].y);
+      else { g.fillStyle = '#ffd23f'; star(items[i].x, items[i].y, 15, items[i].r); }
+    }
+    basket(px);
+    label('★ ' + score, 14, 30, 20, '#ffd23f', 'left');
+    label('♥'.repeat(Math.max(0, lives)), W - 14, 30, 20, '#ff8fb1', 'right');
+    if (flash > 0) { g.fillStyle = 'rgba(255,90,110,' + Math.min(0.4, flash) + ')'; g.fillRect(0, 0, W, H); }
+
+    if (state !== 'play') {
+      g.fillStyle = 'rgba(10,16,46,.72)'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#ffd23f'; star(W / 2, 118, 34, last / 900);
+      if (state === 'title') {
+        label('ほしキャッチ', W / 2, 200, 38);
+        label('あそびかた', W / 2, 262, 17, '#ffd23f');
+        label('ゆびでなぞる／←→キーで かごをうごかす', W / 2, 292, 14);
+        label('ほしをキャッチ！くろいくもは よけよう', W / 2, 316, 14);
+        label('タップ または スペースキーで スタート', W / 2, 372, 16, '#8fd3c7');
+      } else {
+        label('おしまい！', W / 2, 200, 36);
+        label('あつめたほし  ' + score + ' こ', W / 2, 256, 22, '#ffd23f');
+        label('じこベスト  ' + best + ' こ', W / 2, 288, 16);
+        label('タップ または スペースキーで もういちど', W / 2, 372, 16, '#8fd3c7');
+      }
+      label('つくった人：講師（見本）', W / 2, 522, 12, '#dfe6ff');
+    }
+  }
+
+  function loop(t) {
+    var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+    update(dt); draw(); requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
