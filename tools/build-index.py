@@ -14,11 +14,11 @@
 
 map.json の形（path と title は必須、ほかは任意）:
   { "<artifactのslug>": {
-      "path":   "games/s01/2026-12/index.html",
+      "path":   "games/kaihatsuchu/hoshi-atsume/2026-12/index.html",
       "title":  "[GL-s01] ほしあつめ",
       "author": "ほしのこ",              # 任意: ニックネーム（本名は入れない）
       "desc":   "ながれぼしを集めるゲーム",  # 任意: ひとこと紹介
-      "thumb":  "games/s01/2026-12/thumb.png",  # 任意: サムネイル画像
+      "thumb":  "games/kaihatsuchu/hoshi-atsume/2026-12/thumb.png",  # 任意: サムネイル画像
       "pickup": true                     # 任意: トップの「ピックアップ」に大きく出す
   }, ... }
 
@@ -171,9 +171,9 @@ for order, (slug, v) in enumerate(data.items()):
         continue
     m = TITLE_RE.match(v.get("title", ""))
     parts = path.split("/")
-    sid = m.group(1) if m else (parts[1] if len(parts) > 1 else "")
+    sid = m.group(1) if m else (parts[2] if len(parts) > 2 else "")
     name = (m.group(2) if m else v.get("title", "")).strip() or "（なまえなし）"
-    month = parts[2] if len(parts) >= 4 else ""
+    month = next((x for x in parts if re.fullmatch(r"\d{4}-\d{2}", x)), "")
     gdir = os.path.dirname(path)
     url = gdir + "/" if path.endswith("index.html") else path
 

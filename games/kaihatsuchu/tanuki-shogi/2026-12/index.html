@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>たぬき将棋</title>
+<meta name="claude:search" content="コンピューターと対戦できる本将棋のゲーム。たぬきの師匠を相手に、駒をタップして動かす。強さ4段階、先手と後手の選択、待った、ヒント、棋譜つき。畳の上に木の将棋盤を置いた見た目。Shogi, Japanese chess, board game vs CPU.">
+<style>
+:root{color-scheme:light;--tatami:#8f9c4c;--dark:#1d2a44;--wood:#e9b85c;--line:#4a2c0c;--red:#d3281e;--paper:#fffdf6;--ink:#1c1a17}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:500 16px/1.5 "Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic",sans-serif;overflow-x:clip;
+background:repeating-linear-gradient(0deg,#0000 0 3px,#0000000f 3px 4px),linear-gradient(90deg,#26365c 0 14px,#0000 14px calc(100% - 14px),#26365c calc(100% - 14px)),var(--tatami);min-height:100vh}
+button{font:700 16px/1.2 sans-serif;font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{--w:min(100vw - 40px,600px,max(330px,100vh - 262px));display:grid;grid-template-columns:var(--w);justify-content:center;gap:10px 22px;padding:12px 20px 28px}
+.foe{display:flex;align-items:flex-end;gap:10px}
+.foe>svg{width:92px;height:88px;flex:none;margin-bottom:-10px}
+.foe>div{flex:1;display:grid;gap:6px}
+#say{margin:0;background:var(--paper);border-radius:16px 16px 16px 4px;padding:8px 14px;font-weight:700;min-height:42px}
+.hand{display:flex;gap:4px;align-items:center;min-height:48px;padding:3px 8px;border-radius:6px;background:linear-gradient(#c98d3a,#b0752a);box-shadow:0 4px 0 #7a4c16}
+.hand>b{font-size:14px;color:#2b1704;white-space:nowrap;margin-right:auto}
+.hand button,.hand span{position:relative;width:40px;height:42px;padding:0;border:0;background:none;border-radius:6px;flex:0 1 40px}
+.hand i{position:absolute;right:-2px;bottom:-2px;min-width:19px;padding:0 3px;border-radius:10px;background:var(--dark);color:#fff;font:700 13px/19px sans-serif;font-family:inherit;text-align:center;font-style:normal}
+.hand .on{background:#fff6}
+.hand .hint{box-shadow:inset 0 0 0 4px #1d7fd1}
+.board{background:linear-gradient(100deg,#f0c56e,#e3ac4b 55%,#edbd62);padding:4px 4px 10px 10px;border-radius:4px;box-shadow:0 10px 0 #a86c22,0 20px 18px #0006;display:grid;grid-template:20px 1fr/1fr 20px}
+#cols,#rows{display:grid;font:700 13px/20px sans-serif;font-family:inherit;text-align:center;color:var(--line)}
+#cols{grid-template-columns:repeat(9,1fr)}#rows{grid-template-rows:repeat(9,1fr);align-items:center}
+#grid{display:grid;grid-template-columns:repeat(9,1fr);border:2px solid var(--line);position:relative}
+#grid button{position:relative;aspect-ratio:11/12;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:none;padding:1px;border-radius:0}
+#grid button:nth-child(9n){border-right:0}#grid button:nth-child(n+73){border-bottom:0}
+#grid .last{background:#f4793f66}#grid .on{background:#fff9}#grid .chk{background:#d3281e88}
+#grid .hint{box-shadow:inset 0 0 0 4px #1d7fd1}
+#grid .go::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#14746f;box-shadow:0 0 0 2px #fff8}
+#grid .go.cap::after{inset:3px;background:none;border:4px solid var(--red);box-shadow:none}
+.star{position:absolute;width:7px;height:7px;margin:-4px;border-radius:50%;background:var(--line);pointer-events:none}
+.pc{display:block;width:100%;height:100%;pointer-events:none}.pc.up{transform:rotate(180deg)}
+.pc text{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:58px;text-anchor:middle}
+.new .pc{animation:put .18s ease-out}@keyframes put{from{scale:1.35}}
+.side{display:grid;gap:12px;align-content:start}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.btns button,dialog button{min-height:46px;border:0;border-radius:10px;background:var(--paper);box-shadow:0 3px 0 #0005;padding:6px}
+.btns button:active{translate:0 2px}.btns button:disabled{opacity:.5;cursor:default}
+.btns .main,dialog .main{background:var(--red);color:#fff}
+.btns [aria-pressed=true]{background:var(--dark);color:#fff}
+.log{background:var(--paper);border-radius:10px;padding:10px 14px}
+h1{font-size:18px;margin:0;line-height:1.3}#lv{margin:0 0 6px;font-size:14px}
+#log{margin:0;padding:0;list-style:none;height:120px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:0 10px;font-size:15px}
+#log li:last-child{font-weight:900;color:var(--red)}
+@media(min-width:940px){main{grid-template-columns:var(--w) 290px}.foe,.board,#mine{grid-column:1}.side{grid-column:2;grid-row:1/4}.btns{grid-template-columns:1fr 1fr}#log{height:max(150px,calc(var(--w) - 190px))}}
+dialog{border:0;border-radius:18px;background:var(--paper);color:var(--ink);padding:22px;width:min(400px,calc(100vw - 32px));box-shadow:0 14px 40px #0008}
+dialog::backdrop{background:#101a30b3}
+dialog h2{margin:0 0 12px;font-size:24px;line-height:1.2}dialog p{margin:0 0 14px}
+fieldset{border:0;padding:0;margin:0 0 16px}legend{font-weight:900;padding:0 0 6px}
+.opt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt label{position:relative;display:grid;place-items:center;min-height:46px;border-radius:10px;background:#ece5d2;font-weight:700;cursor:pointer}
+.opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opt label:has(:checked){background:var(--dark);color:#fff}.opt label:has(:focus-visible){outline:3px solid var(--red)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pro .row button{display:grid;justify-items:center;gap:4px;padding:12px;background:#e9b85c}#pro .pc{width:72px;height:78px}
+</style>
+<main>
+<section class="foe" aria-label="あいて">
+<svg id="tan" viewBox="0 0 120 114" role="img" aria-label="たぬき師匠">
+<path d="M8 114Q12 82 40 78H80Q108 82 112 114Z" fill="#26365c"/><path d="M80 78Q108 82 112 114H88Z" fill="#18233f"/>
+<path d="M44 78L60 104L76 78Z" fill="#fff"/><path d="M40 78L58 108M80 78L62 108" stroke="#e9b85c" stroke-width="5"/>
+<circle cx="29" cy="22" r="14" fill="#6b4526"/><circle cx="91" cy="22" r="14" fill="#54341a"/><circle cx="29" cy="23" r="7" fill="#2a1a10"/><circle cx="91" cy="23" r="7" fill="#2a1a10"/>
+<ellipse cx="60" cy="50" rx="44" ry="37" fill="#9a6a3c"/><path d="M60 13C86 13 104 30 104 50S86 87 60 87C82 78 88 66 88 50S80 20 60 13Z" fill="#7d5229"/>
+<ellipse cx="40" cy="50" rx="17" ry="13" fill="#2f1e12" transform="rotate(-18 40 50)"/><ellipse cx="80" cy="50" rx="17" ry="13" fill="#2f1e12" transform="rotate(18 80 50)"/>
+<ellipse cx="60" cy="67" rx="19" ry="14" fill="#f3dfb8"/><ellipse cx="60" cy="60" rx="7" ry="5" fill="#1c120b"/>
+<path d="M47 14Q60 -4 76 10Q66 10 62 18Z" fill="#4f9a3c"/>
+<g id="face"></g></svg>
+<div><p id="say" aria-live="polite">よろしくおねがいします！</p><div class="hand" id="foeH"></div></div>
+</section>
+<section class="board" aria-label="将棋盤"><div id="cols"></div><span></span><div id="grid"></div><div id="rows"></div></section>
+<div class="hand" id="mine"></div>
+<section class="side">
+<div class="btns">
+<button id="undo">待った</button><button id="hint">ヒント</button><button id="resign">投了</button><button id="new" class="main">新しく対局</button>
+<button id="marks" aria-pressed="false">動きの印</button><button id="snd" aria-pressed="true">音</button>
+</div>
+<div class="log"><h1>たぬき将棋</h1><p id="lv"></p><ol id="log" tabindex="0" aria-label="棋譜"></ol></div>
+</section>
+</main>
+<dialog id="pro"><h2>成りますか？</h2><div class="row"><button id="py"></button><button id="pn"></button></div></dialog>
+<dialog id="setup"><form method="dialog"><h2>新しい対局</h2>
+<fieldset><legend>たぬき師匠の強さ</legend><div class="opt" id="lvs"></div></fieldset>
+<fieldset><legend>あなたの番</legend><div class="opt"><label><input type="radio" name="sd" value="1">先手（先に指す）</label><label><input type="radio" name="sd" value="-1">後手（あとに指す）</label></div></fieldset>
+<div class="row"><button value="no">やめる</button><button value="ok" class="main">はじめる</button></div></form></dialog>
+<dialog id="end"><form method="dialog"><h2 id="et"></h2><p id="ep"></p><div class="row"><button value="no">盤面を見る</button><button value="ok" class="main">もう一局</button></div></form></dialog>
+<dialog id="give"><form method="dialog"><h2>投了しますか？</h2><p>「負けました」と言って対局を終わりにします。</p><div class="row"><button value="no">まだ続ける</button><button value="ok" class="main">投了する</button></div></form></dialog>
+<script>
+// ===== 将棋エンジン（ルールとCPUの思考）。Worker の中でも同じものを使う =====
+// 駒: 1歩 2香 3桂 4銀 5金 6角 7飛 8玉、+8で成り駒。先手は正、後手は負の数。
+// 手: 行き先 + 元の場所*128 + 成り*16384。持ち駒を打つ手は「元の場所」が 81+駒の種類。
+function Engine(){
+ const D=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+ const G=[1,1,1,1,1,0,1,0]; // 金の動き。1=1マス 2=どこまでも（向きは D の順）
+ const M=[0,[0,1,0,0,0,0,0,0],[0,2,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,1,1,0,0,1,0,1],G,[2,0,2,0,0,2,0,2],[0,2,0,2,2,0,2,0],[1,1,1,1,1,1,1,1],G,G,G,G,0,[2,1,2,1,1,2,1,2],[1,2,1,2,2,1,2,1]];
+ const V=[0,100,300,350,500,550,800,1000,0,420,460,480,530,0,1150,1350], H=[0,115,330,380,540,600,880,1090];
+ const INF=1e6,MATE=1e5;
+ const ray=[];for(let s=0;s<81;s++)ray.push(D.map(([a,b])=>{const o=[];let r=(s/9|0)+a,c=s%9+b;while(r>=0&&r<9&&c>=0&&c<9){o.push(r*9+c);r+=a;c+=b}return o}));
+ let b,h,side,king,score,stack;
+ const hi=s=>s>0?0:1;
+ function pv(p,s){const t=p>0?p:-p,r=p>0?8-(s/9|0):(s/9|0),c=s%9;let v=V[t];
+  if(t===1)v+=r*3;else if(t===8)v+=(r===0?30:r===1?15:-r*25)+Math.abs(c-4)*8;else if(t===4||t===5)v+=(r>0&&r<5?8:0)-Math.abs(c-4);else if(t===3)v-=r>2?15:0;
+  return p>0?v:-v}
+ function reset(){b=new Int8Array(81);h=[new Int8Array(8),new Int8Array(8)];side=1;stack=[];const k=[2,3,4,5,8,5,4,3,2];
+  for(let i=0;i<9;i++){b[i]=-k[i];b[72+i]=k[i];b[18+i]=-1;b[54+i]=1}b[10]=-7;b[16]=-6;b[64]=6;b[70]=7;sync()}
+ function sync(){score=0;king=[-1,-1];for(let s=0;s<81;s++)if(b[s]){score+=pv(b[s],s);if(b[s]===8)king[0]=s;if(b[s]===-8)king[1]=s}for(let t=1;t<8;t++)score+=H[t]*(h[0][t]-h[1][t])}
+ function make(m){const to=m&127,f=m>>7&127,i=hi(side);let cap=0,p;stack.push(score);
+  if(f>81){p=(f-81)*side;h[i][f-81]--;score-=H[f-81]*side}
+  else{p=b[f];score-=pv(p,f);b[f]=0;cap=b[to];if(cap){score-=pv(cap,to);const t=Math.abs(cap)&7;if(t){h[i][t]++;score+=H[t]*side}}if(m>>14)p+=8*side;if(p===8*side)king[i]=to}
+  b[to]=p;score+=pv(p,to);side=-side;return cap}
+ function undo(m,cap){side=-side;const to=m&127,f=m>>7&127,i=hi(side);let p=b[to];
+  if(f>81){b[to]=0;h[i][f-81]++}else{if(m>>14)p-=8*side;b[f]=p;b[to]=cap;if(cap&&(Math.abs(cap)&7))h[i][Math.abs(cap)&7]--;if(p===8*side)king[i]=f}
+  score=stack.pop()}
+ function attacked(s,by){for(let d=0;d<8;d++){const q=ray[s][d];for(let n=0;n<q.length;n++){const p=b[q[n]];if(!p)continue;if(p*by>0){const k=M[p*by][by>0?7-d:d];if(k===2||k&&n===0)return true}break}}
+  const r=(s/9|0)+2*by,c=s%9;if(r>=0&&r<9){if(c>0&&b[r*9+c-1]===3*by)return true;if(c<8&&b[r*9+c+1]===3*by)return true}return false}
+ const inCheck=s=>attacked(king[hi(s)],-s);
+ // mode: 0=すべて（不成も） 1=探索用 2=取る手と大事な成りだけ
+ function gen(mode){const o=[],sd=side;
+  const add=(f,t,k)=>{const rr=sd>0?t/9|0:8-(t/9|0),fr=sd>0?f/9|0:8-(f/9|0),can=(k<5||k===6||k===7)&&(rr<3||fr<3),must=k<=2&&rr===0||k===3&&rr<2,m=t|f<<7,big=k===1||k===6||k===7;
+   if(mode===2&&!b[t]){if(can&&big)o.push(m|16384);return}
+   if(can)o.push(m|16384);if(!must&&!(can&&mode&&(big||k===2&&rr<2)))o.push(m)};
+  for(let s=0;s<81;s++){const p=b[s]*sd;if(p<=0)continue;
+   if(p===3){const r=(s/9|0)-2*sd,c=s%9;if(r>=0&&r<9){if(c>0&&b[r*9+c-1]*sd<=0)add(s,r*9+c-1,3);if(c<8&&b[r*9+c+1]*sd<=0)add(s,r*9+c+1,3)}continue}
+   for(let d=0;d<8;d++){const k=M[p][sd>0?d:7-d];if(!k)continue;const q=ray[s][d],n=k===1?Math.min(1,q.length):q.length;for(let i=0;i<n;i++){const x=b[q[i]]*sd;if(x>0)break;add(s,q[i],p);if(x)break}}}
+  if(mode!==2){const hd=h[hi(sd)];for(let t=1;t<8;t++){if(!hd[t])continue;
+   for(let c=0;c<9;c++){if(t===1){let two=false;for(let r=0;r<9;r++)if(b[r*9+c]===sd){two=true;break}if(two)continue}
+    for(let r=0;r<9;r++){const rr=sd>0?r:8-r;if(t<=2&&rr===0||t===3&&rr<2||b[r*9+c])continue;o.push(r*9+c|81+t<<7)}}}}
+  return o}
+ function anyLegal(){for(const m of gen(1)){const c=make(m),ok=!inCheck(-side);undo(m,c);if(ok)return true}return false}
+ function legal(){return gen(0).filter(m=>{const c=make(m);let ok=!inCheck(-side);if(ok&&(m>>7&127)===82&&inCheck(side)&&!anyLegal())ok=false;undo(m,c);return ok})} // 打ち歩詰めは反則
+ function safe(s){const k=king[hi(s)];let v=0;for(let d=0;d<8;d++){const q=ray[k][d];if(!q.length)continue;const p=b[q[0]]*s;v+=p>0?(p===5||p===4?16:7):p<0?-28:0}return v}
+ const evalu=()=>(score+safe(1)-safe(-1))*side;
+ let nodes,limit,hist,kill;
+ function order(ms,first,ply){const sc=new Map();for(const m of ms){const f=m>>7&127,t=Math.abs(b[m&127]);let v=m===first?1e9:0;if(t)v+=1e6+V[t]*10-(f<81?V[Math.abs(b[f])]:0);if(m>>14)v+=5e5;if(kill[ply]===m)v+=4e5;sc.set(m,v+(hist[m]||0))}return ms.sort((x,y)=>sc.get(y)-sc.get(x))}
+ function tick(){if((++nodes&1023)===0&&Date.now()>limit)throw 0}
+ function qs(a,be,d,ply){tick();const e=evalu();if(e>=be||d===0)return e;if(e>a)a=e;let best=e;
+  for(const m of order(gen(2),0,ply)){const c=make(m);if(inCheck(-side)){undo(m,c);continue}const v=-qs(-be,-a,d-1,ply+1);undo(m,c);if(v>best){best=v;if(v>a)a=v;if(v>=be)break}}return best}
+ function ab(d,a,be,ply,last){tick();const ck=inCheck(side);if(ck&&ply<14)d++;if(d<=0)return qs(a,be,6,ply);let best=-INF,n=0;
+  for(const m of order(gen(1),0,ply)){const c=make(m);if(inCheck(-side)){undo(m,c);continue}n++;const quiet=!c&&!(m>>14);let v;
+   if(n>1){const r=d>2&&n>10&&quiet&&!ck?2:1;v=-ab(d-r,-a-1,-a,ply+1,m);if(v>a&&(r>1||v<be))v=-ab(d-1,-be,-a,ply+1,m)}else v=-ab(d-1,-be,-a,ply+1,m);
+   undo(m,c);if(v>best){best=v;if(v>a)a=v;if(v>=be){if(quiet){kill[ply]=m;hist[m]=(hist[m]||0)+d*d}break}}}
+  if(!n)return ck&&(last>>7&127)===82?MATE:-MATE+ply;return best}
+ const key=()=>b.join()+"|"+h[0].join()+"|"+h[1].join()+"|"+side;
+ const LV=[{d:1,n:220,r:.3,t:600},{d:2,n:80,r:0,t:900},{d:3,n:18,r:0,t:1500},{d:12,n:4,r:0,t:3500}];
+ function think(moves,lv){reset();const seen={};seen[key()]=1;for(const m of moves){make(m);const k=key();seen[k]=(seen[k]||0)+1}
+  const L=LV[lv];let ms=legal();if(!ms.length)return 0;if(Math.random()<L.r)return ms[Math.random()*ms.length|0];
+  ms.sort(()=>Math.random()-.5);const sb=b.slice(),sh=[h[0].slice(),h[1].slice()],ss=side;nodes=0;limit=Date.now()+L.t;hist={};kill=[];order(ms,0,0);let pick=ms[0];
+  try{for(let d=1;d<=L.d;d++){let best=-INF,cur=0;for(const m of ms){const c=make(m),rep=seen[key()]||0;let v=-ab(d-1,-INF,-(best-L.n),1,m);undo(m,c);
+    if(Math.abs(v)<MATE-100)v+=Math.random()*L.n-rep*120;if(v>best){best=v;cur=m;if(d>1&&d===L.d)pick=m}}
+   pick=cur;ms=[cur,...ms.filter(m=>m!==cur)];if(best>MATE-100)break}}
+  catch(e){if(e!==0)throw e;b=sb;h=sh;side=ss;stack=[];sync()}
+  return pick}
+ reset();
+ return{reset,make,undo,legal,inCheck,key,think,M,get b(){return b},get h(){return h},get side(){return side},get king(){return king}}
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),E=Engine();
+const N=" 歩香桂銀金角飛玉と杏圭全 馬龍",FULL=["","歩","香","桂","銀","金","角","飛","玉","と","成香","成桂","成銀","","馬","龍"],KN="一二三四五六七八九",ZN="１２３４５６７８９";
+const LN=["入門","やさしい","ふつう","強い"];
+const FACE={ok:["M34 50a6 6 0 1 0 12 0a6 6 0 1 0-12 0M74 50a6 6 0 1 0 12 0a6 6 0 1 0-12 0","M52 70Q60 77 68 70"],think:["M34 46a6 6 0 1 0 12 0a6 6 0 1 0-12 0M74 46a6 6 0 1 0 12 0a6 6 0 1 0-12 0","M54 73H66"],joy:["M33 53Q40 42 47 53Q40 48 33 53M73 53Q80 42 87 53Q80 48 73 53","M50 69Q60 84 70 69Z"],sad:["M33 48Q40 58 47 48Q40 53 33 48M73 48Q80 58 87 48Q80 53 73 48","M52 76Q60 68 68 76"]};
+let S={moves:[],me:1,lv:1,over:""},sel=null,legal=[],hint=0,busy=false,tid=0,worker=null,marks=false,sound=true,ac;
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},save=()=>{try{localStorage.setItem("tanuki-shogi",JSON.stringify({...S,marks,sound}))}catch{}};
+
+function face(k){$("face").innerHTML=`<path d="${FACE[k][0]}" fill="#fff"/>${k==="ok"||k==="think"?`<g fill="#111"><circle cx="41" cy="${k==="ok"?51:44}" r="3"/><circle cx="79" cy="${k==="ok"?51:44}" r="3"/></g>`:""}<path d="${FACE[k][1]}" fill="${k==="joy"?"#a3261c":"none"}" stroke="#1c120b" stroke-width="2.5" stroke-linecap="round"/>`}
+function say(t,f="ok"){$("say").textContent=t;face(f)}
+function piece(t,foe,mk=marks){const big=[0,.86,.88,.9,.94,.94,.98,.98,1][(t-1&7)+1],pr=t>8;let m="";
+ if(mk){const P=[[24,30],[50,17],[76,30],[17,62],[83,62],[20,97],[50,99],[80,97]],R=[-45,0,45,-90,90,-135,180,135];
+  m=E.M[t].map((k,i)=>k?`<g transform="translate(${P[i]}) rotate(${R[i]})">${k===2?'<path d="M0-8L6 5H-6Z"/>':'<circle r="4.5"/>'}</g>`:"").join("");if(t===3)m='<circle cx="36" cy="22" r="4.5"/><circle cx="64" cy="22" r="4.5"/>';m=`<g fill="#0b6e8f">${m}</g>`}
+ return`<svg class="pc${foe?" up":""}" viewBox="0 0 100 108" aria-hidden="true"><g transform="translate(50 56) scale(${big}) translate(-50 -56)"><path d="M50 6L82 21L93 106H7L18 21Z" fill="#8a5a1e" transform="translate(2 3)"/><path d="M50 5L82 20L93 104H7L18 20Z" fill="#fbe0a0"/><path d="M50 5L82 20L93 104H85L76 24Z" fill="#e5b964"/><path d="M50 5L18 20L7 104" fill="none" stroke="#fff6d8" stroke-width="2.5"/>${m}<text x="50" y="82" fill="${pr?"#c81e14":"#1a120a"}">${t===8&&foe?"王":N[t]}</text></g></svg>`}
+
+// 盤のマスは最初に一度だけ作る
+$("grid").innerHTML=Array(81).fill("<button></button>").join("")+[[3,3],[3,6],[6,3],[6,6]].map(([r,c])=>`<span class="star" style="top:${r/9*100}%;left:${c/9*100}%"></span>`).join("");
+const cells=[...$("grid").querySelectorAll("button")],at=i=>S.me>0?i:80-i;
+cells.forEach((c,i)=>c.onclick=()=>tap(at(i)));
+
+function draw(anim){const last=S.moves.at(-1),lt=last===undefined?-1:last&127,lf=last===undefined?-1:last>>7&127,ck=E.inCheck(E.side)?E.king[E.side>0?0:1]:-1;
+ const go=new Set(sel===null?[]:legal.filter(m=>(m>>7&127)===sel).map(m=>m&127)),hf=hint?hint>>7&127:-1,ht=hint?hint&127:-1;
+ cells.forEach((c,i)=>{const s=at(i),p=E.b[s],foe=p*S.me<0,t=Math.abs(p);c.innerHTML=p?piece(t,foe):"";
+  c.className=[s===lt||s===lf?"last":"",s===sel?"on":"",s===ck?"chk":"",go.has(s)?"go"+(p?" cap":""):"",s===hf||s===ht?"hint":"",anim&&s===lt?"new":""].join(" ").trim();
+  c.setAttribute("aria-label",`${9-s%9}${KN[s/9|0]} ${p?(foe?"相手の":"自分の")+FULL[t]:"空き"}${go.has(s)?" 動ける":""}`)});
+ const hand=(sd,mine)=>{const hd=E.h[sd>0?0:1],el=mine?"button":"span";let o="";for(let t=7;t;t--)if(hd[t])o+=`<${el} data-t="${t}" class="${mine&&sel===81+t?"on":""} ${mine&&hf===81+t?"hint":""}" aria-label="持ち駒 ${FULL[t]} ${hd[t]}枚">${piece(t,!mine)}${hd[t]>1?`<i>${hd[t]}</i>`:""}</${el}>`;return`<b>${mine?"あなた":"師匠"} ${sd>0?"☗先手":"☖後手"}</b>${o}`};
+ $("foeH").innerHTML=hand(-S.me,false);$("mine").innerHTML=hand(S.me,true);
+ $("cols").innerHTML=[...Array(9)].map((_,i)=>`<span>${S.me>0?9-i:i+1}</span>`).join("");$("rows").innerHTML=[...Array(9)].map((_,i)=>`<span>${KN[S.me>0?i:8-i]}</span>`).join("");
+ $("lv").textContent=`強さ：${LN[S.lv]}　${S.moves.length}手`;
+ $("undo").disabled=!S.moves.some((_,i)=>(i%2?-1:1)===S.me);$("hint").disabled=busy||!!S.over||E.side!==S.me;$("resign").disabled=!!S.over;
+ $("marks").setAttribute("aria-pressed",marks);$("snd").setAttribute("aria-pressed",sound)}
+$("mine").onclick=e=>{const x=e.target.closest("button");if(!x||busy||S.over||E.side!==S.me)return;const t=81+ +x.dataset.t;sel=sel===t?null:t;hint=0;draw();$("mine").querySelector(`[data-t="${t-81}"]`)?.focus()};
+
+// 棋譜の文字を作る（指す前の盤面で呼ぶ）
+function note(m,prev){const to=m&127,f=m>>7&127,t=f>81?f-81:Math.abs(E.b[f]);return(E.side>0?"☗":"☖")+(prev!==undefined&&(prev&127)===to?"同":ZN[8-to%9]+KN[to/9|0])+FULL[t]+(m>>14?"成":f>81?"打":"")}
+let notes=[],hist=[];
+function rebuild(){E.reset();notes=[];hist=[{k:E.key(),c:false}];const ok=[];for(const m of S.moves){if(!E.legal().includes(m))break;notes.push(note(m,ok.at(-1)));E.make(m);ok.push(m);hist.push({k:E.key(),c:E.inCheck(E.side)})}S.moves=ok;legal=E.legal();logs()}
+function logs(){$("log").innerHTML=notes.map((n,i)=>`<li>${i+1}. ${n}</li>`).join("");$("log").scrollTop=1e6}
+function clack(cap){if(!sound)return;try{ac??=new AudioContext();ac.resume();const n=ac.sampleRate*.07,bf=ac.createBuffer(1,n,ac.sampleRate),d=bf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/n*9)*.6+Math.sin(i/ac.sampleRate*6.283*(cap?620:900))*Math.exp(-i/n*7)*.6;const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=.5;s.buffer=bf;s.connect(g).connect(ac.destination);s.start()}catch{}}
+
+function play(m){const mine=E.side===S.me,cap=E.b[m&127];notes.push(note(m,S.moves.at(-1)));E.make(m);S.moves.push(m);const ck=E.inCheck(E.side);hist.push({k:E.key(),c:ck});legal=E.legal();sel=null;hint=0;clack(cap);
+ if(!legal.length)return finish(mine?"win":"lose","詰み！ "+S.moves.length+"手で決着しました。");
+ const k=hist.at(-1).k,same=hist.map((x,i)=>x.k===k?i:-1).filter(i=>i>=0);
+ if(same.length>3){const chain=who=>{for(let i=same[0]+1;i<hist.length;i++)if((i%2?1:-1)===who&&!hist[i].c)return false;return true};
+  for(const w of[1,-1])if(chain(w))return finish(w===S.me?"lose":"win","連続王手の千日手で、王手をかけ続けた側の負けです。");return finish("draw","同じ局面が4回出たので、千日手で引き分けです。")}
+ if(mine)say(ck?"むむ、王手か！ 考え中…":"うーん、考え中…","think");else say(ck?"王手！ 玉をにがすか、守ろう。":cap?`${FULL[Math.abs(cap)&7]||"駒"}をもらったよ。あなたの番です。`:"あなたの番です。",ck?"joy":"ok");
+ logs();draw(true);save();if(mine)cpu()}
+function finish(r,why){S.over=r;busy=false;logs();draw(true);save();say({win:"まいりました！ 強いなあ。",lose:"ありがとうございました。もう一局どう？",draw:"引き分けだね。いい勝負！"}[r],r==="win"?"sad":"joy");
+ $("et").textContent={win:"あなたの勝ち！",lose:"師匠の勝ち",draw:"引き分け"}[r];$("ep").textContent=why;setTimeout(()=>{if(S.over)show("end")},700)}
+
+// CPUは裏側（Worker）で考える。使えないときはこのページの中で考える
+function stop(){tid++;busy=false;if(worker){worker.terminate();worker=null}}
+function ask(lv,cb){stop();const id=tid,mv=[...S.moves],t0=Date.now();busy=true;let got=false;
+ const done=m=>{if(id!==tid||got)return;got=true;setTimeout(()=>{if(id!==tid)return;busy=false;cb(m)},Math.max(0,550-(Date.now()-t0)))},local=()=>setTimeout(()=>{if(id===tid)done(Engine().think(mv,lv))},60);
+ try{const u=URL.createObjectURL(new Blob([`const E=(${Engine})();onmessage=e=>postMessage(E.think(...e.data))`],{type:"text/javascript"}));worker=new Worker(u);worker.onmessage=e=>done(e.data);worker.onerror=e=>{e.preventDefault();local()};worker.postMessage([mv,lv])}catch{local()}}
+function cpu(){ask(S.lv,m=>{if(m)play(m)});draw(true)}
+
+function tap(s){if(busy||S.over||E.side!==S.me)return;hint=0;
+ if(sel!==null){const c=legal.filter(m=>(m>>7&127)===sel&&(m&127)===s);if(c.length===1)return play(c[0]);if(c.length>1)return choose(c)}
+ if(E.b[s]*S.me>0){sel=sel===s?null:s;if(sel!==null&&!legal.some(m=>(m>>7&127)===s))say(E.inCheck(S.me)?"王手をふせがないといけないよ。":"その駒は今、動けないよ。")}
+ else{if(sel!==null)say(E.inCheck(S.me)?"王手をふせぐ手を選んでね。":sel===82&&E.b[s]===0?"そこに歩は打てないよ（二歩などの反則）。":"そこには動けないよ。");sel=null}
+ draw()}
+function show(id){const d=$(id);if(!d.open)d.showModal();return d}
+function choose(c){const t=Math.abs(E.b[sel]),y=c.find(m=>m>>14),n=c.find(m=>!(m>>14)),d=show("pro");$("py").innerHTML=piece(t+8,false,true)+"成る";$("pn").innerHTML=piece(t,false,true)+"成らない";$("py").onclick=()=>{d.close();play(y)};$("pn").onclick=()=>{d.close();play(n)}}
+
+$("undo").onclick=()=>{stop();S.over="";do S.moves.pop();while(S.moves.length&&(S.moves.length%2?-1:1)!==S.me);sel=null;hint=0;rebuild();draw();save();say("いいよ、一手もどそう。");if(E.side!==S.me)cpu()};
+$("hint").onclick=()=>{if(busy||S.over)return;say("どれどれ、いい手をさがすね…","think");ask(2,m=>{hint=m;sel=null;const n=note(m,S.moves.at(-1));draw();say(`${n.slice(1)}はどうかな？（青いわく）`)});draw()};
+$("marks").onclick=()=>{marks=!marks;draw();save()};$("snd").onclick=()=>{sound=!sound;draw();save();clack()};
+$("resign").onclick=()=>show("give");$("give").onclose=e=>{const v=e.target.returnValue;e.target.returnValue="";if(v==="ok"&&!S.over){stop();finish("lose","投了しました。次はきっと勝てる！")}};
+$("lvs").innerHTML=LN.map((n,i)=>`<label><input type="radio" name="lv" value="${i}">${n}</label>`).join("");
+const openSetup=()=>{document.querySelector(`[name=lv][value="${S.lv}"]`).checked=true;document.querySelector(`[name=sd][value="${S.me}"]`).checked=true;show("setup")};
+$("new").onclick=openSetup;$("end").onclose=e=>{const v=e.target.returnValue;e.target.returnValue="";if(v==="ok")openSetup()};
+$("setup").onclose=e=>{const v=e.target.returnValue;e.target.returnValue="";if(v!=="ok")return;stop();S={moves:[],me:+document.querySelector("[name=sd]:checked").value,lv:+document.querySelector("[name=lv]:checked").value,over:""};sel=null;hint=0;rebuild();draw();save();say("よろしくおねがいします！");if(S.me<0)cpu()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sel!==null){sel=null;draw()}
+ const i=cells.indexOf(document.activeElement),d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[e.key];if(i>=0&&d&&cells[i+d]){e.preventDefault();cells[i+d].focus()}});
+
+function start(d){const o=d&&Array.isArray(d.moves)?d:load("tanuki-shogi");if(o&&Array.isArray(o.moves)){S={moves:o.moves,me:o.me===-1?-1:1,lv:LN[o.lv]?o.lv:1,over:["win","lose","draw"].includes(o.over)?o.over:""};marks=!!o.marks;sound=o.sound!==false}
+ rebuild();say(S.over?"対局は終わったよ。もう一局どう？":S.moves.length?"続きからはじめよう。":"よろしくおねがいします！");draw();if(!S.over&&E.side!==S.me)cpu()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({...S,marks,sound}));
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+</body></html>

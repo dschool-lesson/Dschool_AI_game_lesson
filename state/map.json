@@ -1,44 +1,50 @@
 {
   "8cc9833b-4d4f-4658-83db-80d134e16382": {
-    "path": "games/sora-no-pilot/2026-12/index.html",
+    "path": "games/kaihatsuchu/sora-no-pilot/2026-12/index.html",
     "title": "そらのパイロット",
     "author": "こうせい",
     "desc": "岩やてきの飛行機をうって、30びょうで高いスコアをめざそう。"
   },
   "54e62b62-4e08-4539-8864-488e4f024e34": {
-    "path": "games/nigekire-rescue/2026-12/index.html",
+    "path": "games/kaihatsuchu/nigekire-rescue/2026-12/index.html",
     "title": "にげきれ！ろうやレスキュー",
     "author": "こうせい",
     "desc": "ハンターから30びょう にげきろう。つかまった なかまも助けられるよ。"
   },
   "9e724d75-0f56-4aaf-aa23-80f4a7fd68e0": {
-    "path": "games/mori-no-race/2026-12/index.html",
+    "path": "games/kaihatsuchu/mori-no-race/2026-12/index.html",
     "title": "もりのレース",
     "author": "まほ",
     "desc": "岩や動物をよけながら、5台の車より早くゴールしよう。"
   },
   "7c671ae2-7d38-402f-a382-029610f78eda": {
-    "path": "games/robot-vs-zombie/2026-12/index.html",
+    "path": "games/kaihatsuchu/robot-vs-zombie/2026-12/index.html",
     "title": "ロボットVSゾンビ",
     "author": "こうせい",
     "desc": "ロボットをうごかして、ゾンビと30びょう たたかおう。"
   },
   "f28238b8-214c-4757-a64d-daf38c3d6523": {
-    "path": "games/taiko-rhythm/2026-12/index.html",
+    "path": "games/kaihatsuchu/taiko-rhythm/2026-12/index.html",
     "title": "たいこリズム",
     "author": "こうせい・ようだい",
     "desc": "おちてくる〇にあわせて、たいこをドン！50ポイントをめざそう。"
   },
   "696d5bba-89b6-43a2-a7f6-7d9d7859c840": {
-    "path": "games/mayonaka-no-meiro/2026-12/index.html",
+    "path": "games/kaihatsuchu/mayonaka-no-meiro/2026-12/index.html",
     "title": "まよなかの迷路",
     "author": "いぶき・あゆむ",
     "desc": "カギを見つけて、くらい迷路から30びょうでにげだそう。"
   },
   "6a81f170-a665-4405-a309-9214f363f9b7": {
-    "path": "games/inseki-yokemakuri/2026-12/index.html",
+    "path": "games/kaihatsuchu/inseki-yokemakuri/2026-12/index.html",
     "title": "いんせきよけまくり",
     "author": "ようだい・ことき",
     "desc": "ふってくる いんせきを、左右に走って30びょう よけつづけよう。"
+  },
+  "236a8e37-d033-4446-b498-ec33063b0dab": {
+    "path": "games/kaihatsuchu/tanuki-shogi/2026-12/index.html",
+    "title": "たぬき将棋",
+    "author": "あおし",
+    "desc": "たぬき師匠と将棋でしょうぶ。強さは4だんかいからえらべるよ。"
   }
 }

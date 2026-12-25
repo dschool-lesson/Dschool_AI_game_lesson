@@ -34,7 +34,7 @@ fi
 Q="[\"']"
 EXT_RE="(src|href|action)[[:space:]]*=[[:space:]]*${Q}?[[:space:]]*(https?:)?//"
 EXT_RE="$EXT_RE|url\\([[:space:]]*${Q}?[[:space:]]*(https?:)?//"
-EXT_RE="$EXT_RE|@import|from[[:space:]]+${Q}https?:"
+EXT_RE="$EXT_RE|@font-face|fonts\\.(googleapis|gstatic)|@import|from[[:space:]]+${Q}https?:"
 EXT_RE="$EXT_RE|fetch[[:space:]]*\\(|XMLHttpRequest|WebSocket|sendBeacon"
 
 ng_hit() {

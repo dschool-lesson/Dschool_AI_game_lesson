@@ -7,7 +7,9 @@
 
 - --dir / --author / --month は新しい作品のときだけ必要。登録ずみなら前の値をそのまま使う。
 - <title> は生徒IDを出さないよう、ゲーム名だけに書きかえる。ほかは元のまま。
-- 置き場所: games/<dir>/<month>/index.html
+- 新しい作品は、開発中フォルダ games/kaihatsuchu/<dir>/<month>/index.html に入る。
+- 更新は、いま置いてある場所のまま上書きする（完成フォルダ games/kansei/ に移されていれば、そこを更新）。
+  先に tools/sync-folders.py を実行して、移動を map.json に反映しておくこと。
 """
 import argparse, html, json, os, re, sys
 
@@ -25,6 +27,7 @@ with open(mp, encoding="utf-8") as f:
 if re.search(r"\d{3,}|\[|\]", a.name):
     sys.exit("ゲーム名に生徒IDらしい数字やカッコが入っています: " + a.name)
 v = data.get(a.slug)
+is_new = v is None
 if v is None:
     if not (a.dir and a.author and a.month):
         sys.exit("新しい作品には --dir --author --month が必要です")
@@ -32,8 +35,8 @@ if v is None:
         sys.exit("--dir は英小文字とハイフンだけ、--month は YYYY-MM にしてください")
     if re.search(r"\d", a.author):
         sys.exit("--author に数字が入っています（ニックネームだけにする）")
-    path = f"games/{a.dir}/{a.month}/index.html"
-    if any(x.get("path", "").split("/")[1:2] == [a.dir] for x in data.values()):
+    path = f"games/kaihatsuchu/{a.dir}/{a.month}/index.html"
+    if any(x.get("path", "").split("/")[2:3] == [a.dir] for x in data.values()):
         sys.exit("同じ --dir がもう使われています: " + a.dir)
     v = data[a.slug] = {"path": path, "title": a.name, "author": a.author}
 v["title"] = a.name
@@ -47,6 +50,8 @@ new, n = re.subn(r"<title>.*?</title>", lambda _: f"<title>{html.escape(a.name)}
 if n != 1:
     sys.exit("<title> が見つかりません")
 out = os.path.join(root, v["path"])
+if not is_new and not os.path.isfile(out):
+    sys.exit("公開ずみの場所に作品がありません。先に tools/sync-folders.py を実行してください: " + v["path"])
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "w", encoding="utf-8") as f:
     f.write(new)

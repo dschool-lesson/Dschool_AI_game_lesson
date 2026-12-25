@@ -16,6 +16,8 @@
 
 - HTML・CSS・JavaScript をすべて1つのHTMLに書く。
 - 外部のものは一切使わない: CDN、ライブラリ、Webフォント、外部の画像・音声・動画、外部サイトへのリンク。
+- **フォントは、端末に入っている通常のフォントだけを使う**（例: `"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic",sans-serif`）。
+  Google Fonts などのWebフォントや、フォントファイルの埋め込みは使わない。使っている作品は公開されない。
 - 通信しない: `fetch` / `XMLHttpRequest` / `WebSocket` などは使わない。
 - 絵は Canvas・SVG・CSS・絵文字で自作する。音は Web Audio API でその場で作る。
 - 名前・学校名・連絡先などの入力欄を作らない。保存が必要なら `localStorage` にスコアや進行状況だけを入れる。キーは必ず生徒IDで始める（例: `s01_highscore`）。読み書きは try/catch で囲み、保存できない環境でもゲームは普通に遊べるようにする。
