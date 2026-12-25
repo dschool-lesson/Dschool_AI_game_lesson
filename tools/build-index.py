@@ -3,8 +3,10 @@
 
   index.html         … トップページ（主役は生徒の作品ギャラリー）
   lesson/index.html  … レッスン紹介ページ（申し込み・体験相談の窓口もここ）
+  lp/a・lp/b・lp/c    … 保護者向けレッスン紹介LPの候補3案（比較検討中。lp/index.html が見比べ用の入口）
 
-見た目は tools/templates/*.html と assets/site.css にある。文章を直すときはそちらを編集する。
+見た目は tools/templates/*.html と assets/site.css（LPは assets/lp-a.css などの案ごとのCSS）にある。
+文章を直すときはそちらを編集する。料金・日時などLPに出す情報は、下の LESSON_INFO にまとめてある。
 
 使い方（リポジトリ内で実行）:
   python3 tools/build-index.py            # ページを作る
@@ -54,6 +56,31 @@ FIRST_VISIBLE = 12  # トップで「もっと見る」の前に見せる作品�
 FIRST_VISIBLE_SP = 8
 LESSON_PREVIEW = 4  # レッスン紹介ページに出す最新作の数
 NEW_MONTHS = 2  # 「NEW」「◯月の新作」を出す期間（今月＋先月）。それより古い作品だけなら出さない
+
+# ── 保護者向けLP（lp/a・lp/b・lp/c）に出す情報 ─────────────────
+# TODO: 【仮】と付いているものは、まだ決まっていない仮の内容。決まったらここだけ書き換えて
+#   build-index.py を実行すると、3案すべてのLPに反映される。
+LESSON_INFO = {
+    "PRICE": "【仮】月額 ○,○○○円（税込）",
+    "SCHEDULE": "【仮】毎週○曜日 ○○:○○〜○○:○○（月○回）",
+    "PLACE": "【仮】Dスクール ○○教室（○○駅 徒歩○分）",
+    "CAPACITY": "【仮】1クラス ○名まで",
+    "ITEMS": "【仮】なし（タブレットは教室で用意します）",
+    "TRIAL": "【仮】体験レッスン 約○○分・無料",
+    "TEACHER_NAME": "【仮】講師名",
+    "TEACHER_MSG": ("【仮】ここに講師からのメッセージが入ります。なぜこのレッスンを始めたのか、"
+                    "子どもたちに何を持ち帰ってほしいのかを、3〜4行で。"),
+}
+# TODO: LINE公式アカウントの友だち追加URL。空のあいだはLPのボタンが「準備中」表示になる。
+LINE_URL = ""
+# 写真は assets/photos/ に置くと自動で差し替わる（なければ【仮】の枠を出す）:
+#   lesson.jpg … レッスン風景 ／ teacher.jpg … 講師の写真（.jpg .jpeg .png .webp のどれか）
+#   生徒が写る場合は、顔がわからないもの・保護者の掲載許可があるものだけを使う。
+LP_PAGES = ("a", "b", "c")
+LP_PREVIEW = 3  # LPに出す作品の数（生徒の作品が足りない間は、講師の見本で補う）
+# 講師がつくった見本のゲーム。生徒の作品ではないので map.json には入れず、「見本」と明記して出す。
+SAMPLE = {"path": "sample/hoshi-catch/index.html", "name": "ほしキャッチ",
+          "desc": "そらからふってくる ほしを、かごでキャッチ！くろいくもは よけよう。"}
 # ─────────────────────────────────────────────────────
 
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -228,7 +255,27 @@ def grid(items, P, first=None, first_sp=None):
     return h
 
 
+def sample_ok():
+    return os.path.isfile(os.path.join(root, SAMPLE["path"]))
+
+
+def sample_art(P):
+    a = cover_svg(SAMPLE["name"])
+    gdir = os.path.dirname(SAMPLE["path"])
+    t = next((f"{gdir}/{t}" for t in THUMB_EXTS if os.path.isfile(os.path.join(root, gdir, t))), "")
+    if t:
+        a += f'<img src="{e(P + t)}" alt="" loading="lazy" onerror="this.remove()">'
+    return a
+
+
 def spotlight(P):
+    if not games and sample_ok():
+        return (f'<a class="spot" href="{e(P + os.path.dirname(SAMPLE["path"]))}/">'
+                f'<div class="thumb">{sample_art(P)}</div><div class="spot-info">'
+                f'<p class="spot-label">SAMPLE</p><h2>{e(SAMPLE["name"])}</h2>'
+                f'<p class="desc">生徒の作品 第1号は、いま制作中です。それまで、講師がつくった見本で遊んでみてください。</p>'
+                f'<p class="meta"><span>講師がつくった見本</span></p>'
+                f'<span class="btn main">▶ あそんでみる</span></div></a>')
     if not games:
         return (f'<div class="spot empty"><div class="thumb"><img class="spot-chars" '
                 f'src="{P}assets/dschool-characters.webp" alt=""></div><div class="spot-info">'
@@ -275,7 +322,7 @@ def render(template, out, P, fills):
     fills = dict(fills, P=P, SITE=SITE_URL, CONTACT=html.escape(CONTACT_URL))
     for k, v in fills.items():
         page = page.replace(f"%%{k}%%", v)
-    left = re.findall(r"%%[A-Z]+%%", page)
+    left = re.findall(r"%%[A-Z_]+%%", page)
     if left:
         sys.exit(f"{template}: 未処理の差し込み {left}")
     os.makedirs(os.path.dirname(os.path.join(root, out)), exist_ok=True)
@@ -291,4 +338,51 @@ render("lesson.html", "lesson/index.html", "../", {
               if games else ""),
     "SCENES": "",  # TODO: レッスンの様子（写真・動画）。冒頭の TODO を参照
     "GALLERY": grid(games[:LESSON_PREVIEW], "../")})
-print(f"index.html と lesson/index.html を作成: {len(games)}作品")
+
+
+# ── 保護者向けLP（候補3案）────────────────────────────────
+def photo(P, key, alt, label):
+    """assets/photos/<key>.* があればその写真、なければ【仮】の枠。"""
+    for ext in (".jpg", ".jpeg", ".png", ".webp"):
+        if os.path.isfile(os.path.join(root, "assets", "photos", key + ext)):
+            return f'<img class="photo" src="{P}assets/photos/{key}{ext}" alt="{e(alt)}" loading="lazy">'
+    return (f'<div class="photo ph" role="img" aria-label="{e(alt)}（準備中）">'
+            f'<span>【仮】{e(label)}</span></div>')
+
+
+def line_button():
+    if LINE_URL:
+        return (f'<a class="btn btn-line" href="{e(LINE_URL)}" target="_blank" rel="noopener">'
+                f'LINEで相談する</a>')
+    return '<span class="btn btn-line is-soon">LINEで相談（準備中）</span>'
+
+
+def work(href, art_html, tag, name, desc, meta):
+    desc = f'<p class="work-desc">{e(desc)}</p>' if desc else ""
+    return (f'<a class="work" href="{e(href)}"><div class="work-thumb">{art_html}'
+            f'<span class="work-play">あそぶ</span></div><div class="work-body">'
+            f'<p class="work-tag">{e(tag)}</p><h3>{e(name)}</h3>{desc}'
+            f'<p class="work-meta">{meta}</p></div></a>')
+
+
+def lp_works(P):
+    """最新の生徒作品。LP_PREVIEW 本に足りない間は、講師の見本を「見本」と明記して添える。"""
+    cards = [work(P + g["url"], art(g, P), "生徒の作品", g["name"], g["desc"],
+                  f'{who(g)}　{e(month_label(g["month"]))}') for g in games[:LP_PREVIEW]]
+    if len(cards) < LP_PREVIEW and sample_ok():
+        cards.append(work(P + os.path.dirname(SAMPLE["path"]) + "/", sample_art(P), "講師がつくった見本",
+                          SAMPLE["name"], SAMPLE["desc"], "まずは、どんなゲームができるのか遊んでみてください"))
+    note = "" if games else ('<p class="works-note">生徒の作品 第1号は、ただいま制作中です。'
+                             '公開されたら、ここに並びます。</p>')
+    return f'<div class="works n{len(cards)}">{"".join(cards)}</div>{note}'
+
+
+for v in LP_PAGES:
+    P = "../../"
+    render(f"lp-{v}.html", f"lp/{v}/index.html", P, dict(
+        {k: e(val) for k, val in LESSON_INFO.items()},
+        LINE=line_button(), WORKS=lp_works(P),
+        PHOTO_SCENE=photo(P, "lesson", "レッスンの様子", "レッスン風景の写真"),
+        PHOTO_TEACHER=photo(P, "teacher", "講師の写真", "講師の写真")))
+render("lp-index.html", "lp/index.html", "../", {})
+print(f"index.html・lesson/index.html・lp/（{'・'.join(LP_PAGES)}）を作成: {len(games)}作品")

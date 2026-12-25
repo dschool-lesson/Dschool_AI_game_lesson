@@ -1,0 +1,180 @@
+/* 保護者向けLP・B案「ポップ＆ワクワク」— 黄×黒の太字、太い枠線、ステッカー風 */
+:root{--ink:#14110f;--yel:#ffd60a;--blue:#1f47ff;--pink:#ff8fb1;--lime:#c5dc4f;--mint:#8fd3c7;--paper:#fffdf5;
+  --bd:3px solid var(--ink);--sh:6px 6px 0 var(--ink);--disp:"Dela Gothic One","Zen Kaku Gothic New",sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;font-family:"Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans",sans-serif;font-weight:500;color:var(--ink);line-height:1.8;background:var(--paper);-webkit-text-size-adjust:100%}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}
+ul,ol{padding:0;list-style:none}
+img{max-width:100%;height:auto}
+a{color:inherit}
+h1,h2{font-family:var(--disp);font-weight:400;line-height:1.3}
+h2{font-size:clamp(1.55rem,3.4vw,2.4rem)}
+h3{font-weight:900;line-height:1.45}
+h1,h2,h3,.worry-answer{text-wrap:balance;word-break:auto-phrase}
+.wrap{max-width:1200px;margin:0 auto;padding:0 28px}
+.wrap.narrow{max-width:900px}
+.sp{display:none}
+
+/* ボタン */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:62px;padding:0 34px;border-radius:999px;border:var(--bd);font-weight:900;font-size:1.1rem;text-decoration:none;text-align:center;line-height:1.3;transition:transform .12s,box-shadow .12s}
+.btn-main{background:var(--ink);color:#fff;box-shadow:5px 5px 0 var(--blue)}
+.btn-main:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--blue)}
+.btn-ghost{background:#fff;box-shadow:5px 5px 0 var(--ink);font-size:1rem;padding:0 28px}
+.btn-ghost:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
+.btn-line{border-color:#fff;color:#fff;font-size:1rem;padding:0 28px}
+.btn-line:hover{background:rgba(255,255,255,.14)}
+.btn-line.is-soon{border-style:dashed;opacity:.75}
+.btn-s{min-height:46px;padding:0 20px;font-size:.9rem;box-shadow:3px 3px 0 var(--blue)}
+.btn-ghost.btn-s{box-shadow:3px 3px 0 var(--ink);min-height:48px}
+.btn-l{min-height:68px;padding:0 44px;font-size:1.2rem}
+.cta-row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.cta-row.center{justify-content:center}
+.micro{font-size:.84rem;font-weight:700}
+
+/* ヘッダー */
+.hd{position:sticky;top:0;z-index:20;background:var(--yel);border-bottom:var(--bd)}
+.hd .wrap{display:flex;align-items:center;gap:20px;min-height:70px}
+.hd-logo{display:inline-flex;background:#fff;border-radius:12px;padding:5px 10px}
+.hd-logo img{height:34px;width:auto;display:block}
+.hd-name{font-weight:900;font-size:.96rem;white-space:nowrap}
+.hd-nav{display:flex;gap:22px;margin-left:auto;font-size:.92rem;font-weight:700}
+.hd-nav a{text-decoration:none;white-space:nowrap}.hd-nav a:hover{text-decoration:underline;text-decoration-thickness:3px}
+
+/* ヒーロー */
+.hero{background:var(--yel);border-bottom:var(--bd);overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center;padding-top:56px;padding-bottom:64px}
+.hero-text{display:flex;flex-direction:column;gap:22px;align-items:flex-start}
+.sticker{padding:5px 20px;border-radius:999px;background:var(--blue);color:#fff;font-weight:900;font-size:1rem;transform:rotate(-3deg)}
+h1{font-size:clamp(2.1rem,5.9vw,4.6rem);line-height:1.2}
+.lead{font-weight:700;font-size:1.12rem;max-width:32em}
+.lead strong{background:#fff;padding:1px 6px;border-radius:6px;font-weight:900}
+.hero-visual{position:relative;padding:20px 20px 96px 10px}
+.screen{background:#fff;border:4px solid var(--ink);border-radius:30px;padding:16px;transform:rotate(3deg);box-shadow:10px 10px 0 var(--ink)}
+.screen svg{display:block;width:100%;border-radius:16px}
+.badge{position:absolute;right:-6px;top:-10px;width:140px;height:140px;border-radius:50%;background:var(--pink);border:4px solid var(--ink);display:grid;place-items:center;text-align:center;font-weight:900;font-size:1rem;line-height:1.4;transform:rotate(10deg)}
+.hero-visual .chars{position:absolute;left:-34px;bottom:0;width:42%}
+.hero-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 24px;background:var(--ink);color:#fff;font-weight:900;font-size:1.02rem;padding:22px max(28px,calc((100% - 1144px)/2))}
+.hero-steps b{font-family:var(--disp);font-weight:400;color:var(--yel);margin-right:10px;font-size:1.2rem}
+
+/* セクション共通 */
+.sec{padding:80px 0;border-bottom:var(--bd)}
+.sec.blue{background:var(--blue);color:#fff}
+.sec.pink{background:var(--pink)}.sec.lime{background:var(--lime)}.sec.yellow{background:var(--yel)}
+.sec-head{margin-bottom:38px}
+.sec-head.row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.kicker{display:inline-block;margin-bottom:10px;padding:2px 16px;border-radius:999px;background:var(--ink);color:#fff;font-weight:900;font-size:.85rem}
+.sec.blue .kicker{background:var(--yel);color:var(--ink)}
+.card,.worry-list li,.power li,.flow li,.safety li,.info div,.faq details,.work{background:#fff;color:var(--ink);border:var(--bd);border-radius:22px;box-shadow:var(--sh)}
+
+/* 保護者へ */
+.parents{display:grid;grid-template-columns:1fr 1.1fr;gap:44px;align-items:center}
+.parents-photo .photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:var(--bd);border-radius:26px;box-shadow:var(--sh);transform:rotate(-2deg)}
+div.photo.ph{display:grid;place-items:center;background:#fff3b0;border-style:dashed!important;font-weight:900;font-size:.9rem;text-align:center;padding:12px}
+.worry-list{display:flex;flex-direction:column;gap:18px}
+.worry-list li{padding:20px 26px;font-weight:900;font-size:1.08rem;line-height:1.6}
+.worry-list li:nth-child(2){margin-left:28px;background:#eaf7f4}
+.worry-list li:nth-child(3){background:#fff0f4}
+.worry-answer{margin-top:44px;text-align:center;font-family:var(--disp);font-size:clamp(1.2rem,2.8vw,1.9rem);line-height:1.6}
+.worry-answer mark{background:var(--yel);color:inherit;padding:0 8px;border-radius:8px}
+
+/* 4つの力 */
+.power{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.power li{padding:26px;display:flex;flex-direction:column;gap:8px}
+.power .num{font-family:var(--disp);font-size:2rem;line-height:1;color:var(--blue)}
+.power h3{font-size:1.2rem}
+.power p,.flow p,.safety p{font-size:.94rem}
+
+/* 流れ */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.flow li{padding:26px;display:flex;flex-direction:column;gap:8px}
+.flow li.c1{background:var(--lime)}.flow li.c2{background:var(--mint)}.flow li.c3{background:var(--pink)}.flow li.c4{background:var(--yel)}
+.flow b{font-family:var(--disp);font-weight:400;font-size:3rem;line-height:1}
+.flow h3{font-size:1.18rem}
+
+/* 作品 */
+.works{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.works.n1{grid-template-columns:1fr}
+.works.n1 .work{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center}
+.works.n1 .work-thumb{border-bottom:0;border-right:var(--bd);height:100%}
+.works.n1 .work-body{padding:28px 40px;gap:8px}.works.n1 .work h3{font-size:1.7rem}
+.works.n2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:800px}
+.work{display:block;overflow:hidden;text-decoration:none;transition:transform .12s,box-shadow .12s}
+.work:hover{transform:translate(-3px,-3px);box-shadow:9px 9px 0 var(--ink)}
+.work-thumb{position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--blue);border-bottom:var(--bd)}
+.work-thumb svg,.work-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.work-play{position:absolute;right:12px;bottom:12px;background:var(--yel);border:var(--bd);border-radius:999px;padding:2px 16px;font-weight:900;font-size:.88rem}
+.work-body{padding:18px 22px 22px;display:flex;flex-direction:column;gap:4px}
+.work-tag{align-self:flex-start;font-size:.78rem;font-weight:900;background:var(--ink);color:#fff;border-radius:999px;padding:1px 12px}
+.work h3{font-size:1.25rem}
+.work-desc{font-size:.94rem}
+.work-meta{font-size:.84rem;font-weight:700}
+.works-note{margin-top:22px;font-weight:700;font-size:.96rem}
+
+/* 講師 */
+.teacher{display:grid;grid-template-columns:320px 1fr;gap:60px;align-items:center}
+.teacher-photo .photo{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border:var(--bd);border-radius:26px;box-shadow:var(--sh);transform:rotate(-3deg)}
+.teacher-text{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.teacher-name{font-weight:900;font-size:1.15rem}
+.teacher-name span{display:inline-block;margin-left:14px;padding:1px 12px;border-radius:999px;background:var(--yel);border:2px solid var(--ink);font-size:.88rem}
+
+/* 安心 */
+.safety{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+.safety li{padding:24px 26px;display:flex;gap:18px;align-items:flex-start}
+.safety h3{font-size:1.16rem}
+.ic{flex:none;width:40px;height:40px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* 概要 */
+.info{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.info div{padding:18px 24px}
+.info div.hl{background:var(--yel)}
+.info dt{font-size:.84rem;font-weight:900}
+.info dd{font-weight:900;font-size:1.1rem;line-height:1.6}
+
+/* FAQ */
+.faq{display:flex;flex-direction:column;gap:18px}
+.faq details{padding:0 26px}
+.faq summary{cursor:pointer;list-style:none;position:relative;padding:20px 40px 20px 38px;font-weight:900;font-size:1.06rem;line-height:1.6}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:before{content:"Q";position:absolute;left:0;top:18px;font-family:var(--disp);font-size:1.3rem;color:var(--blue);line-height:1.4}
+.faq summary:after{content:"＋";position:absolute;right:0;top:50%;transform:translateY(-50%);font-weight:900;font-size:1.3rem}
+.faq details[open] summary:after{content:"－"}
+.faq details p{padding:0 0 22px 38px;font-size:.98rem}
+
+/* 申し込み */
+.entry{background:var(--ink);color:#fff;padding:88px 0;text-align:center}
+.entry .wrap{display:flex;flex-direction:column;align-items:center;gap:22px}
+.entry img{width:170px}
+.entry h2{font-size:clamp(1.8rem,4.4vw,3.2rem);color:var(--yel)}
+.entry .btn-main{background:var(--yel);color:var(--ink);border-color:var(--yel);box-shadow:5px 5px 0 var(--pink)}
+.entry .btn-main:hover{box-shadow:7px 7px 0 var(--pink)}
+
+/* フッター */
+.ft{padding:26px 0;font-size:.84rem;font-weight:700}
+.ft .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+
+/* スマホ用：画面下に固定する申し込みボタン */
+.fixed-cta{display:none}
+
+@media (max-width:1080px){.hd-nav{display:none}.hd .btn{margin-left:auto}
+  .power,.flow{grid-template-columns:repeat(2,1fr)}.hero-steps{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:860px){
+  .hero .wrap{grid-template-columns:1fr;gap:36px;padding-top:36px;padding-bottom:44px}
+  .hero-visual{max-width:480px;width:100%;margin:0 auto}
+  .parents,.teacher{grid-template-columns:1fr;gap:32px}.teacher-photo,.parents-photo{max-width:420px}.teacher-photo{max-width:260px}
+  .works,.works.n2,.info,.safety{grid-template-columns:1fr}.works.n2{max-width:none}
+  .works.n1 .work{display:block}.works.n1 .work-thumb{border-right:0;border-bottom:var(--bd);height:auto}.works.n1 .work-body{padding:18px 22px 22px;gap:4px}.works.n1 .work h3{font-size:1.25rem}
+  .sec{padding:60px 0}.entry{padding:68px 0}.sp{display:inline}}
+@media (max-width:720px){
+  .hd .btn{display:none}.hd-name{margin-left:auto;font-size:.84rem}.hd .wrap{min-height:58px}.hd-logo img{height:28px}
+  .fixed-cta{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:var(--yel);border-top:var(--bd)}
+  .fixed-cta .btn{flex:1;min-height:54px;font-size:1rem;box-shadow:4px 4px 0 var(--blue)}
+  body{padding-bottom:88px}
+  .cta-row,.cta-row .btn{width:100%}
+  .worry-list li:nth-child(2){margin-left:0}
+  .teacher-name span{display:block;margin:6px 0 0;width:fit-content}
+  .badge{width:112px;height:112px;font-size:.82rem;right:-4px}}
+@media (max-width:480px){.wrap{padding:0 20px}.power,.flow{grid-template-columns:1fr}
+  .hero-steps{grid-template-columns:1fr;padding:18px 20px}
+  :root{--sh:4px 4px 0 var(--ink)}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}

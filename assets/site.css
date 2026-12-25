@@ -133,7 +133,7 @@ a.spot:hover{transform:translateY(-4px);box-shadow:0 30px 70px rgba(0,0,0,.55),0
 .spot .desc{-webkit-line-clamp:3!important}
 .spot h2{margin:8px 0 2px;font-size:clamp(1.3rem,2.6vw,1.8rem)}
 .spot .btn{position:absolute;right:20px;bottom:20px;padding:12px 22px}
-.spot .meta{padding-right:170px}
+.spot .meta,a.spot .desc{padding-right:170px}
 .spot.empty .thumb{display:grid;place-items:center;background:repeating-linear-gradient(45deg,#101a52 0 18px,#0d1747 18px 36px)}
 .spot-chars{position:static!important;width:46%!important;height:auto!important;animation:bob 3s ease-in-out infinite}
 /* filter */
@@ -156,6 +156,6 @@ footer a{color:#9fb0e8}
 @media (max-width:960px){header .btn .pc,.lesson-name small{display:none}.g-hero .wrap{grid-template-columns:1fr;gap:28px}.spot{max-width:680px;width:100%;margin:0 auto}.lesson-banner{grid-template-columns:110px 1fr}.lesson-banner .btn{grid-column:1/-1}}
 @media (max-width:560px){.g-hero{padding-top:28px}.sp{display:inline}.nav{display:none}header .btn{margin-left:auto!important}
   .stats li{font-size:.75rem;padding:6px 10px}.stats b{font-size:1.2rem}
-  .spot .btn{position:static;margin-top:12px;width:100%}.spot .meta{padding-right:0}.spot-info{padding:14px 16px 16px}
+  .spot .btn{position:static;margin-top:12px;width:100%}.spot .meta,a.spot .desc{padding-right:0}.spot-info{padding:14px 16px 16px}
   .lesson-banner{grid-template-columns:1fr;text-align:center;padding:22px 18px;gap:12px}.lesson-banner img{width:110px;margin:0 auto}}
 @media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
