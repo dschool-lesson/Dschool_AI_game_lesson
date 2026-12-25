@@ -293,7 +293,8 @@ def spotlight(P):
 def stats():
     if not games:
         return '<ul class="stats"><li>🚀 第1号の作品、制作中！</li></ul>'
-    creators = len({g["sid"] for g in games})
+    # 共同作品は「・」で区切って1人ずつ数える
+    creators = len({n for g in games for n in (g["author"] or g["sid"]).split("・") if n})
     new = ""
     if fresh:
         n_new = sum(1 for g in games if g["month"] == fresh)

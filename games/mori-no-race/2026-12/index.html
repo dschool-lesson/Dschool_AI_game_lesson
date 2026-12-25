@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>もりのレース</title>
+<meta name="claude:search" content="森の道を走るレーシングカーのゲーム。スペースキーか画面タッチでスピードアップ、エンターキーかブレーキボタンでブレーキ。ころがる岩や道をわたる動物をよけながら、5台の相手の車より早くゴールをめざす。制限時間30秒、上から見た2Dのカーレース。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#e8f2e4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10200f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10200f;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;max-width:100%;max-height:100%;border-radius:12px}
+</style></head><body>
+<canvas id="c" width="360" height="640"></canvas>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+function fit(){const s=Math.min(innerWidth/360,(innerHeight-8)/640);cv.style.width=360*s+'px';cv.style.height=640*s+'px'}
+addEventListener('resize',fit);fit();
+const GOAL=7000,TIME=30,PX=95,SY=480,KEY='00000416_highscore',BX=300,BY=570,BR=38;
+const RC=['#3a6fd8','#f0b429','#8e44ad','#16a085','#ff7f50'];
+const ANI=['🦌','🐇','🦊','🐿️','🦔'];
+let st='title',keyHold=false,keyBrake=false,ptr={},py,pv,riv,rocks,anis,tLeft,score,best=0,msg,last,spawnT,aniT,hitFlash,rank;
+try{best=+localStorage.getItem(KEY)||0}catch(e){}
+let ac;function snd(f,d,t='square',v=.08){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),gn=ac.createGain();o.type=t;o.frequency.value=f;gn.gain.setValueAtTime(v,ac.currentTime);gn.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(gn);gn.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function reset(){py=0;pv=180;rocks=[];anis=[];tLeft=TIME;score=0;spawnT=1;aniT=2;hitFlash=0;rank=0;
+riv=RC.map((c,i)=>({x:165+i*32,y:-i*40,c,sp:215+i*9+Math.random()*12,done:false}))}
+function start(){if(st!=='play'){reset();st='play';snd(520,.15);setTimeout(()=>snd(780,.2),150)}}
+function holding(){return keyHold||Object.values(ptr).includes('go')}
+function braking(){return keyBrake||Object.values(ptr).includes('brake')}
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();keyHold=true;if(!e.repeat)start()}
+if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();keyBrake=true}});
+addEventListener('keyup',e=>{if(e.code==='Space')keyHold=false;if(e.code==='Enter'||e.code==='NumpadEnter')keyBrake=false});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*640/r.height;
+if(st!=='play'){start();ptr[e.pointerId]='go';return}
+ptr[e.pointerId]=Math.hypot(x-BX,y-BY)<BR+8?'brake':'go'});
+function up(e){delete ptr[e.pointerId]}
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+function end(){st='end';const won=rank===1;
+score=Math.floor(Math.min(py,GOAL)/10)+(rank?Math.ceil(tLeft)*100+(7-rank)*100:0);
+msg=rank?(won?'1位！かち！':rank+'位でゴール'):'時間ぎれ…';
+if(score>best){best=score;try{localStorage.setItem(KEY,best)}catch(e){}}
+if(won){[660,880,1100].forEach((f,i)=>setTimeout(()=>snd(f,.25),i*140))}else{snd(300,.4,'sawtooth');setTimeout(()=>snd(200,.5,'sawtooth'),200)}}
+function hit(){pv*=.4;hitFlash=.4;snd(110,.3,'sawtooth',.12)}
+function update(dt){
+tLeft-=dt;const b=braking(),target=b?40:(holding()?340:180);pv+=(target-pv)*Math.min(1,dt*(b?3:holding()?1.6:1));py+=pv*dt;
+for(const r of riv){if(!r.done){r.y+=(r.sp+Math.sin(r.y/500+r.x)*20)*dt;if(r.y>=GOAL)r.done=true}}
+spawnT-=dt;if(spawnT<=0){spawnT=.9+Math.random()*.9;const L=Math.random()<.5;rocks.push({y:py+420+Math.random()*250,x:L?40:320,vx:(L?1:-1)*(55+Math.random()*60),r:15+Math.random()*5,rot:0})}
+aniT-=dt;if(aniT<=0){aniT=2;const L=Math.random()<.5;anis.push({y:py+400+Math.random()*250,x:L?30:330,vx:(L?1:-1)*(90+Math.random()*50),e:ANI[Math.random()*ANI.length|0],t:0})}
+for(const k of rocks){k.x+=k.vx*dt;k.rot+=k.vx*dt/k.r;const sy=SY-(k.y-py);
+if(!k.hit&&Math.abs(k.x-PX)<18+k.r&&Math.abs(sy-SY)<30+k.r){k.hit=true;hit()}}
+for(const a of anis){a.x+=a.vx*dt;a.t+=dt;const sy=SY-(a.y-py);
+if(!a.run&&Math.abs(a.x-PX)<32&&Math.abs(sy-SY)<44){a.run=true;a.vx=(a.x<PX?-1:1)*220;hit()}}
+rocks=rocks.filter(k=>!k.hit&&k.x>20&&k.x<340&&k.y>py-200);
+anis=anis.filter(a=>a.x>0&&a.x<360&&a.y>py-200);
+hitFlash=Math.max(0,hitFlash-dt);
+if(py>=GOAL){rank=1+riv.filter(r=>r.done).length;end()}else if(tLeft<=0)end()}
+function car(x,y,c,w){const h=w*1.65;g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x-w/2+2,y-h/2+3,w,h);g.fillStyle=c;g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,w*.28);g.fill();
+g.fillStyle='#bfe6ff';g.fillRect(x-w/3,y-h*.3,w*2/3,h*.2);g.fillStyle='#222';const ww=w/6;[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>g.fillRect(x+a*(w/2+ww/2)-ww/2,y+b*h*.25-h*.12,ww,h*.24));
+g.fillStyle='#fff';g.fillRect(x-2,y-h/2+2,4,h-4)}
+function draw(){
+g.fillStyle='#3f8a3a';g.fillRect(0,0,360,640);
+const off=py%80;
+for(let i=-1;i<10;i++){const y=i*80+off,s=Math.floor((py-off)/80)-i;for(const side of[0,1]){const x=side?345:15;
+g.fillStyle='#5a3a1e';g.fillRect(x-3,y+8,6,12);g.fillStyle=(s+side)%2?'#1f6b2a':'#2b7f33';g.beginPath();g.moveTo(x,y-18);g.lineTo(x-14,y+10);g.lineTo(x+14,y+10);g.fill()}}
+g.fillStyle='#8a7a66';g.fillRect(32,0,296,640);g.fillStyle='#6d5f4e';g.fillRect(32,0,5,640);g.fillRect(323,0,5,640);
+g.fillStyle='#f4f0e0';for(let y=-40+(py%60);y<640;y+=60)g.fillRect(135,y,4,30);
+const gy=SY-(GOAL-py);if(gy>-30&&gy<680){for(let i=0;i<15;i++)for(let j=0;j<2;j++){g.fillStyle=(i+j)%2?'#111':'#fff';g.fillRect(32+i*19.75,gy-20+j*10,19.75,10)}}
+for(const k of rocks){const sy=SY-(k.y-py);g.save();g.translate(k.x,sy);g.rotate(k.rot);g.fillStyle='#7d7d84';g.beginPath();g.arc(0,0,k.r,0,7);g.fill();g.fillStyle='#5c5c63';g.beginPath();g.arc(k.r*.3,-k.r*.2,k.r*.35,0,7);g.arc(-k.r*.4,k.r*.3,k.r*.2,0,7);g.fill();g.restore()}
+g.font='30px sans-serif';g.textAlign='center';g.textBaseline='middle';
+for(const a of anis){const sy=SY-(a.y-py)-Math.abs(Math.sin(a.t*10))*6;g.save();g.translate(a.x,sy);if(a.vx>0)g.scale(-1,1);g.fillText(a.e,0,0);g.restore()}
+g.textBaseline='alphabetic';
+for(const r of riv){const s=SY-(r.y-py);if(s>-40&&s<700)car(r.x,s,r.c,28)}
+car(PX,SY,hitFlash>0&&(hitFlash*20|0)%2?'#ffb3a8':'#e03b2e',36);
+if(st==='play'&&holding()&&!braking()){g.fillStyle='rgba(255,200,60,.8)';g.beginPath();g.moveTo(PX-8,SY+32);g.lineTo(PX,SY+48+Math.random()*10);g.lineTo(PX+8,SY+32);g.fill()}
+if(st==='play'&&braking()){g.fillStyle='#ff3030';g.fillRect(PX-16,SY+27,8,4);g.fillRect(PX+8,SY+27,8,4)}
+if(st==='play'){g.globalAlpha=braking()?.95:.6;g.fillStyle='#c0392b';g.beginPath();g.arc(BX,BY,BR,0,7);g.fill();g.globalAlpha=1;g.fillStyle='#fff';g.font='bold 15px sans-serif';g.textAlign='center';g.fillText('ブレーキ',BX,BY+5)}
+g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,360,56);g.fillStyle='#fff';g.font='bold 18px sans-serif';g.textAlign='left';
+const sc=st==='play'?Math.floor(py/10):score;g.fillText('スコア '+sc,12,24);g.fillText('のこり '+Math.max(0,Math.ceil(tLeft))+'びょう',200,24);
+g.font='13px sans-serif';g.fillText('ベスト '+best,12,46);
+const bw=200;g.fillStyle='#555';g.fillRect(150,36,bw,12);riv.forEach((r,i)=>{g.fillStyle=r.c;g.fillRect(150+bw*Math.min(1,Math.max(0,r.y)/GOAL)-2,36,4,12)});g.fillStyle='#e03b2e';g.fillRect(150+bw*Math.min(1,py/GOAL)-3,34,6,16);
+if(st!=='play'){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(20,180,320,260);g.fillStyle='#fff';g.textAlign='center';
+if(st==='title'){g.font='bold 34px sans-serif';g.fillText('もりのレース',180,232);g.font='15px sans-serif';
+['スペース / タッチ：スピードアップ','エンター / ブレーキボタン：ブレーキ','岩や動物に当たると おそくなるよ','5台の車より早くゴールしよう'].forEach((t,i)=>g.fillText(t,180,272+i*26));
+g.font='bold 17px sans-serif';g.fillText('スペースキー / タッチでスタート',180,410)}
+else{g.font='bold 38px sans-serif';g.fillText(msg,180,250);g.font='20px sans-serif';g.fillText('スコア '+score,180,300);g.font='16px sans-serif';g.fillText('スペースキー / タッチでもう一回',180,390)}}
+g.textAlign='left';g.font='11px sans-serif';g.fillStyle='rgba(255,255,255,.7)';g.fillText('さく: まほ',10,630)}
+function loop(t){const dt=Math.min(.05,(t-(last||t))/1000);last=t;if(st==='play')update(dt);draw();requestAnimationFrame(loop)}
+reset();requestAnimationFrame(loop);
+</script></body></html>

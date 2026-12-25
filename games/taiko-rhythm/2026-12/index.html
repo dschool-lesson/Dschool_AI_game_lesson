@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>たいこリズム</title>
+<meta name="claude:search" content="30秒のリズムゲーム。夜のおまつりの空からおちてくる〇にあわせて、たいこを左右に動かし、スペースキーかボタンでタイミングよくたたく。〇がたいこを通りすぎると0ポイントにもどる。50ポイント以上で勝ち。キーボードとタッチの両方で遊べる。">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+:root{color-scheme:dark;--sky:#0d3b4a;--ink:#fff6e0;--red:#d8402f;--gold:#ffc83d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:700 18px/1.6 "Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic",sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+#stage{flex:1;position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+</style>
+</head>
+<body>
+<div id="app">
+<style>
+.over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#06222dcc;overflow:auto}
+.over[hidden]{display:none}
+.card{background:#fff3d6;color:#3a1c14;border-radius:26px;padding:20px 26px;width:min(440px,100%);text-align:center;margin:auto}
+.card h1{font-size:clamp(34px,9vw,50px);line-height:1.1;margin:0 0 8px;color:#b52a1d}
+.card p{margin:5px 0}
+.card .big{font-size:clamp(18px,5.4vw,24px);line-height:1.3}
+.card small{font-size:14px;display:block;margin-top:10px}
+.go{background:var(--red);color:#fff;font-size:24px;border-radius:18px;padding:10px 34px;margin-top:12px;box-shadow:0 5px 0 #8c2318}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #8c2318}
+</style>
+<div id="stage">
+<canvas id="c" aria-label="ゲームの画面"></canvas>
+<div class="over" id="menu"><div class="card">
+<h1 id="ttl">たいこリズム</h1>
+<div id="msg">
+<p>おちてくる〇の下に、たいこを動かそう。</p>
+<p>〇がたいこに重なったら、ドン！</p>
+<p>〇がたいこを通りすぎると、0ポイントにもどるよ！</p>
+<p class="big">30秒で50ポイントとれたら勝ち！</p>
+<p>キーボード：← → で動かす<br>スペースでたたく</p>
+</div>
+<button class="go" id="start">はじめる</button>
+<small id="best"></small>
+<small>作った人：こうせい・ようだい</small>
+</div></div>
+</div>
+<style>
+#pad{display:flex;gap:10px;padding:10px 12px 14px;background:#072935}
+#pad button{height:84px;border-radius:20px;font-size:32px;flex:1;background:#1c6677;box-shadow:0 5px 0 #0f4350}
+#pad #don{flex:2.2;background:var(--red);box-shadow:0 5px 0 #8c2318}
+#pad button.on{transform:translateY(4px);box-shadow:none}
+@media(max-height:520px){#pad button{height:56px;font-size:24px}#pad{padding:6px 10px 10px}.card{padding:10px 20px}.card .big{font-size:21px}}
+</style>
+<div id="pad"><button id="L" aria-label="左へ">◀</button><button id="R" aria-label="右へ">▶</button><button id="don">ドン！</button></div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
+const KEY='s140_085_highscore';
+const LEN=30,GOAL=50,BEAT=.4,FALL=1.6,HIT=.17,H=600;   // 長さ・目標・はやさ・タイミングの広さ
+let W=480,scale=1,state='menu',t=0,last=0,score=0,peak=0,lane=1,drumX=0,notes=[],fx=[],bump=0,step=0,endAt=-1e4,pop=null;
+let best=0;try{best=Math.max(0,parseInt(localStorage.getItem(KEY),10)||0)}catch(e){}
+const showBest=()=>$('best').textContent=best?'いちばんよかった点：'+best+'ポイント':'';
+showBest();
+
+function resize(){
+  const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);
+  scale=Math.min(cv.height/H,cv.width/360);
+  W=cv.width/scale;VH=cv.height/scale;
+}
+let VH=H;
+const gap=()=>Math.min(135,W/3.2),laneX=i=>W/2+(i-1)*gap(),hitY=()=>VH-105;
+new ResizeObserver(()=>{resize();drumX=laneX(lane)}).observe(cv);
+
+/* ---- 音 ---- */
+let ac=null,out=null,noise=null;
+function audio(){
+  try{
+    if(!ac){
+      ac=new (window.AudioContext||window.webkitAudioContext)();
+      out=ac.createGain();out.gain.value=.55;out.connect(ac.destination);
+      noise=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate);
+      const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+    }
+    ac.resume();
+  }catch(e){ac=null}
+}
+function tone(f,at,len,vol,type,f2){
+  if(!ac)return;
+  const o=ac.createOscillator(),v=ac.createGain();o.type=type;
+  o.frequency.setValueAtTime(f,at);if(f2)o.frequency.exponentialRampToValueAtTime(f2,at+len);
+  v.gain.setValueAtTime(vol,at);v.gain.exponentialRampToValueAtTime(.001,at+len);
+  o.connect(v);v.connect(out);o.start(at);o.stop(at+len+.02);
+}
+function hiss(at,len,vol){
+  if(!ac)return;
+  const s=ac.createBufferSource(),v=ac.createGain();s.buffer=noise;
+  v.gain.setValueAtTime(vol,at);v.gain.exponentialRampToValueAtTime(.001,at+len);
+  s.connect(v);v.connect(out);s.start(at);s.stop(at+len);
+}
+const drumSound=ok=>{if(!ac)return;const n=ac.currentTime;tone(ok?190:120,n,.28,ok?1:.45,'sine',ok?62:50);hiss(n,.05,ok?.35:.12);if(ok)tone(880,n,.12,.12,'triangle')};
+const SC=[220,261.6,293.7,329.6,392,440,523.3,587.3];
+const MEL=[0,-1,3,4,-1,3,2,-1, 5,-1,4,2,-1,0,2,3, 6,-1,5,-1,3,4,5,-1, 2,3,-1,1,0,-1,1,-1];
+function music(){   // 1つのます＝はんぶんのひょうし
+  while(step*BEAT/2<Math.min(LEN,t+.12)){
+    const st=step*BEAT/2;
+    if(ac&&st>=t-.05){
+      const at=ac.currentTime+Math.max(0,st-t),m=MEL[step%32];
+      if(m>=0)tone(SC[m]*2,at,.22,.1,'triangle');
+      if(step%2===0)tone(step%8===6?98:110,at,.2,.22,'triangle');
+      hiss(at,.03,step%2?.05:.09);
+    }
+    step++;
+  }
+}
+
+/* ---- 〇のならび ---- */
+function makeNotes(){
+  const P=[[0,1,2,3,4,5,5.5,6],[0,1,1.5,2,3,4,5,6],[0,1,2,3,3.5,4,5,6]];
+  const a=[];let l=1;
+  for(let p=0;p<9;p++){
+    if(p)l=l===1?(Math.random()<.5?0:2):1;
+    for(const b of p?P[p%3]:[0,1,2,3,4,5,6]){
+      const tt=(4+p*8+b)*BEAT;
+      if(tt<LEN-.6)a.push({t:tt,l,s:0});
+    }
+  }
+  return a;
+}
+
+/* ---- そうさ ---- */
+function move(d){if(state==='play')lane=Math.max(0,Math.min(2,lane+d))}
+function hit(){
+  if(state!=='play')return;
+  bump=1;
+  let n=null;
+  for(const x of notes)if(!x.s&&x.l===lane&&Math.abs(x.t-t)<=HIT&&(!n||Math.abs(x.t-t)<Math.abs(n.t-t)))n=x;
+  drumSound(!!n);
+  if(n){
+    n.s=1;score++;const clear=score===GOAL&&peak<GOAL;peak=Math.max(peak,score);pop={x:laneX(lane),t:0,s:clear?'50ポイント！':'ドン！ +1',c:'#ffc83d'};
+    for(let i=0;i<12;i++){const a=i/12*6.283;fx.push({x:laneX(lane),y:hitY(),vx:Math.cos(a)*190,vy:Math.sin(a)*190,t:0})}
+    if(clear&&ac)[523,659,784].forEach((f,i)=>tone(f,ac.currentTime+i*.08,.3,.2,'triangle'));
+  }
+}
+function start(){
+  audio();notes=makeNotes();fx=[];pop=null;score=0;peak=0;lane=1;drumX=laneX(1);t=-1.2;step=0;state='play';$('menu').hidden=true;$('start').blur();
+}
+function resume(){audio();state='play';$('menu').hidden=true;$('start').blur()}
+function menu(h,html,btn){
+  $('ttl').textContent=h;$('msg').innerHTML=html;$('start').textContent=btn;$('menu').hidden=false;showBest();endAt=performance.now();
+}
+function finish(){
+  state='end';
+  const win=peak>=GOAL,rec=peak>best;
+  if(rec){best=peak;try{localStorage.setItem(KEY,String(best))}catch(e){}}
+  menu(win?'勝ち！':'ざんねん！','<p class="big">いちばん多いとき '+peak+'ポイント</p><p>'+(win?'目標の50ポイントをクリア！すごい！':'勝つまで、あと'+(GOAL-peak)+'ポイント！')+'</p>'+(rec&&peak?'<p>いちばんよい点が出た！</p>':''),'もういちど');
+  if(ac)(win?[523,659,784,1047]:[392,330,262]).forEach((f,i)=>tone(f,ac.currentTime+.15+i*.15,.4,.25,'triangle'));
+}
+const go=()=>{if(performance.now()-endAt<700)return;state==='pause'?resume():start()};
+$('start').addEventListener('click',go);
+const press=(id,f)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');f()});for(const x of['pointerup','pointercancel','pointerleave'])b.addEventListener(x,()=>b.classList.remove('on'))};
+press('L',()=>move(-1));press('R',()=>move(1));press('don',hit);
+cv.addEventListener('pointerdown',e=>{   // 画面のれつをさわると、そこへ動く
+  if(state!=='play')return;
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;
+  lane=Math.max(0,Math.min(2,Math.round((x-W/2)/gap())+1));
+});
+addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault();if(e.repeat)return;state==='play'?hit():go()}
+  else if(e.code==='ArrowLeft'){e.preventDefault();if(!e.repeat)move(-1)}
+  else if(e.code==='ArrowRight'){e.preventDefault();if(!e.repeat)move(1)}
+});
+addEventListener('keyup',e=>{if(e.code==='Space')e.preventDefault()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='pause';menu('ひとやすみ','<p>つづきから遊べるよ。</p>','つづける')}});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ---- 絵 ---- */
+const circ=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,Math.max(0,r),0,7);g.fill()};
+const ring=(x,y,r,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(x,y,Math.max(0,r),0,7);g.stroke()};
+const text=(s,x,y,z,c,a='center')=>{g.font='900 '+z+'px "Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic",sans-serif';g.textAlign=a;g.lineJoin='round';g.lineWidth=z/5;g.strokeStyle='#06222d';g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)};
+const stars=Array.from({length:60},()=>[Math.random(),Math.random()*.7,Math.random()*1.5+.5]);
+function background(now){
+  const k=g.createLinearGradient(0,0,0,VH);k.addColorStop(0,'#0a2f40');k.addColorStop(.65,'#176071');k.addColorStop(1,'#e58a4b');
+  g.fillStyle=k;g.fillRect(0,0,W,VH);
+  for(const [x,y,r] of stars)circ(x*W,y*VH,r,'#fff6e0aa');
+  circ(W-54,150,26,'#ffeeb8');
+  g.fillStyle='#0b3947';   // 山
+  g.beginPath();g.moveTo(0,VH);for(let x=0;x<=W+40;x+=40)g.lineTo(x,VH-130-45*Math.sin(x/90)-20*Math.sin(x/37));g.lineTo(W+40,VH);g.fill();
+  g.fillStyle='#072935';g.fillRect(0,VH-42,W,42);
+  g.strokeStyle='#06222d';g.lineWidth=3;g.beginPath();g.moveTo(0,78);g.quadraticCurveTo(W/2,128,W,78);g.stroke();
+  const n=Math.max(4,Math.round(W/95));
+  for(let i=0;i<n;i++){   // ちょうちん
+    const u=(i+.5)/n,x=u*W,y=78+100*u*(1-u)+Math.sin(now/700+i)*1.5,on=state==='play'&&(Math.floor(t/BEAT)+i)%2===0;
+    circ(x,y+19,on?26:21,'#ffc83d2e');
+    g.fillStyle=i%2?'#d8402f':'#f3a32f';g.beginPath();g.ellipse(x,y+19,13,16,0,0,7);g.fill();
+    g.fillStyle='#3a1c14';g.fillRect(x-7,y+1,14,4);g.fillRect(x-7,y+33,14,4);
+    g.strokeStyle='#0003';g.lineWidth=1.5;for(const q of[12,19,26]){g.beginPath();g.moveTo(x-11,y+q);g.lineTo(x+11,y+q);g.stroke()}
+  }
+}
+function drum(x,y){
+  const b=bump*7;
+  g.fillStyle='#4a2417';g.beginPath();g.moveTo(x-46,y+58);g.lineTo(x-24,y+20);g.lineTo(x+24,y+20);g.lineTo(x+46,y+58);g.fill();
+  circ(x,y,54+b,'#7a2a1b');
+  for(let i=0;i<14;i++){const a=i/14*6.283;circ(x+Math.cos(a)*(49+b),y+Math.sin(a)*(49+b),2.8,'#ffc83d')}
+  circ(x,y,43+b,'#fff0cf');
+  g.save();g.translate(x,y);   // まんなかの花もよう
+  for(let i=0;i<5;i++){g.rotate(6.283/5);g.fillStyle='#1c667766';g.beginPath();g.ellipse(0,-15,8,13,0,0,7);g.fill()}
+  g.restore();
+}
+function draw(now){
+  g.setTransform(scale,0,0,scale,0,0);background(now);
+  const y0=hitY();
+  for(let i=0;i<3;i++){
+    const x=laneX(i);
+    g.fillStyle=i===lane?'#ffffff20':'#ffffff0d';g.fillRect(x-42,128,84,y0-128);
+    ring(x,y0,33,'#ffffff66',3);
+  }
+  drum(drumX,y0);
+  ring(drumX,y0,30,'#d8402f',4);
+  if(state==='play'||state==='pause')for(const n of notes){
+    if(n.s===1)continue;
+    const y=y0-(n.t-t)/FALL*(y0-60);if(y<100||y>VH+40)continue;
+    const x=laneX(n.l),miss=n.s===2;
+    g.globalAlpha=miss?.35:Math.min(1,(y-100)/50);
+    circ(x,y,27,miss?'#8aa':'#ffc83d');ring(x,y,27,'#3a1c14',4);ring(x,y,17,'#fff6e0',5);
+    g.globalAlpha=1;
+  }
+  for(const f of fx){g.globalAlpha=1-f.t/.4;circ(f.x+f.vx*f.t,f.y+f.vy*f.t,6*(1-f.t),'#ffc83d')}
+  g.globalAlpha=1;
+  if(pop)text(pop.s,pop.x,y0-68-pop.t*50,24,pop.c);
+  if(state!=='menu'){
+    text(score+'ポイント',14,40,30,peak>=GOAL?'#ffc83d':'#fff6e0','left');
+    text('のこり'+Math.ceil(LEN-Math.max(0,Math.min(LEN,t))),W-14,40,26,'#fff6e0','right');
+    const bw=W-28;g.fillStyle='#06222d';g.fillRect(14,54,bw,12);g.fillStyle='#ffc83d';g.fillRect(14,54,bw*Math.min(1,score/GOAL),12);
+    if(t<.4&&state==='play')text(t<0?'よーい':'スタート！',W/2,VH*.45,48,'#fff6e0');
+  }
+}
+function loop(now){
+  const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
+  if(state==='play'){
+    t+=dt;music();
+    for(const n of notes)if(!n.s&&t-n.t>HIT){n.s=2;if(score&&ac)tone(300,ac.currentTime,.35,.3,'triangle',90);score=0;pop={x:laneX(n.l),t:0,s:'0にもどる',c:'#ff9d8a'}}
+    if(t>=LEN)finish();
+  }
+  drumX+=(laneX(lane)-drumX)*Math.min(1,dt*28);
+  bump=Math.max(0,bump-dt*7);
+  fx=fx.filter(f=>(f.t+=dt)<.4);if(pop&&(pop.t+=dt)>.4)pop=null;
+  draw(now);requestAnimationFrame(loop);
+}
+resize();drumX=laneX(1);requestAnimationFrame(n=>{last=n;loop(n)});
+}
+</script>
+</body>
+</html>
